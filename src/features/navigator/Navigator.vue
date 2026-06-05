@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { AkHome, PhSealQuestion, CgProfile } from '@kalimahapps/vue-icons';
+import { TaOutlineLayoutDashboard } from '@kalimahapps/vue-icons';
 import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { useNavStore } from '@/shared/stores/useNavStore.ts'
@@ -7,6 +8,7 @@ import { useNavStore } from '@/shared/stores/useNavStore.ts'
 const tabs = [
   { name: "Мои тесты", icon: AkHome,          path: "/my-quizzes" },
   { name: "Все тесты",   icon: PhSealQuestion,  path: "/all-quizzes" },
+  { name: "Админ панел", icon: TaOutlineLayoutDashboard,   path: "/admin" },
   { name: "Профиль", icon: CgProfile,       path: "/profile" },
 ]
 

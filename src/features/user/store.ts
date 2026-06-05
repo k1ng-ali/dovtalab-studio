@@ -7,6 +7,8 @@ export const useUser = defineStore("user", {
         user:   null as User | null,
         config: null as Config | null,
         roles:  [] as UserRole[],
+        counts: 0 as number,
+        actives: 0 as number,
     }),
 
     getters: {
@@ -65,5 +67,25 @@ export const useUser = defineStore("user", {
             await api.logout()
             await this.clean()
         },
+
+        async count() {
+            try {
+                const {data} = await api.users_count()
+                this.counts = data
+                return data
+            } catch (error) {
+                console.error(error)
+            }
+        },
+
+        async activeCount() {
+            try {
+                const {data} = await api.actives_count()
+                this.actives = data
+                return data
+            } catch (error) {
+                console.error(error)
+            }
+        }
     },
 })

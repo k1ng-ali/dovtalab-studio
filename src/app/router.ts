@@ -8,6 +8,7 @@ import AllQuiz     from "@/features/quiz/allQuiz/AllQuiz.vue"
 import CreateQuiz  from "@/features/quiz/shared/CreateQuiz.vue"
 import QuizInfo    from "@/features/quiz/shared/QuizInfo.vue"
 import ProfilePage from "@/pages/ProfilePage/ProfilePage.vue"
+import AdminPage from "@/pages/AdminPage/AdminPage.vue"
 
 const router = createRouter({
     history: createWebHistory(),
@@ -53,6 +54,13 @@ const router = createRouter({
             name: "all-quizzes",
             component: AllQuiz,
             meta: { requiresAuth: true, requiresAdmin: true },
+        },
+
+        {
+          path: "/admin",
+          name: "admin-apannel",
+          component: AdminPage,
+          meta: {requiresAuth: true, requiresAdmin: true },
         },
 
         // ── Profile ──────────────────────────────────────────────────────────────

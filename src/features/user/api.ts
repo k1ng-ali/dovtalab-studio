@@ -15,3 +15,8 @@ export const updateConfig = (data: Config) =>
 export const logout = () =>
     http.post('/auth/logout')
 
+export const users_count = () =>
+    http.get('/users/counts')
+
+export const actives_count = () =>
+    http.get('/users/active-counts')
