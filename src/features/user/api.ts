@@ -20,3 +20,6 @@ export const users_count = () =>
 
 export const actives_count = () =>
     http.get('/users/active-counts')
+
+export const activity_stats = () =>
+    http.get('/users/activity-stats')

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia"
 import * as api from "./api"
 import type { User, Config, UserRole, UserProfile } from "@/features/user/types.ts"
+import type {VueUiSparkHistogramDatasetItem} from "@/features/admin/users/types.ts"
 
 export const useUser = defineStore("user", {
     state: () => ({
@@ -9,6 +10,7 @@ export const useUser = defineStore("user", {
         roles:  [] as UserRole[],
         counts: 0 as number,
         actives: 0 as number,
+        activityDataset: [] as VueUiSparkHistogramDatasetItem[],
     }),
 
     getters: {
@@ -82,6 +84,16 @@ export const useUser = defineStore("user", {
             try {
                 const {data} = await api.actives_count()
                 this.actives = data
+                return data
+            } catch (error) {
+                console.error(error)
+            }
+        },
+
+        async activityStats() {
+            try {
+                const {data} = await api.activity_stats()
+                this.activityDataset = data
                 return data
             } catch (error) {
                 console.error(error)

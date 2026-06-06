@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { useUser} from "@/features/user/store.ts";
-import {onMounted} from "vue";
+import {computed, onMounted, ref} from "vue";
+import { VueUiSparkHistogram, type VueUiSparkHistogramDatasetItem, type VueUiSparkHistogramConfig } from "vue-data-ui/vue-ui-sparkhistogram";
 
 const userStore = useUser();
+const activityDataset = computed<VueUiSparkHistogramDatasetItem[]>(() => userStore.activityDataset)
+import "vue-data-ui/style.css";
+
+const config = ref<VueUiSparkHistogramConfig>();
 
 onMounted(() => {
   try {
     userStore.count()
     userStore.activeCount()
+    userStore.activityStats()
   } catch (e) {
     console.error(e);
   }
@@ -27,6 +33,13 @@ onMounted(() => {
     <div class="all-users">
       <h3 class="all-users__title">{{userStore.actives}} Пользователей</h3>
       <p class="all-users__subtitle">Активных за месяц</p>
+    </div>
+
+    <div class="activity-stat">
+      <VueUiSparkHistogram
+          :config="config"
+          :dataset="activityDataset"
+      />
     </div>
 
     <button class="btn">Управление</button>
@@ -72,6 +85,16 @@ onMounted(() => {
       font-size: 12px;
       color: $muted;
     }
+  }
+
+  .activity-stat {
+    display: flex;
+    grid-column: 1/-1;
+    padding: 20px;
+    background: $card;
+    border-radius: $r-md;
+    box-sizing: border-box;
+    box-shadow: $shadow-md;
   }
 
   .btn {
