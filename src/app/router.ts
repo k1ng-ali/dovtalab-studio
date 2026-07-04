@@ -4,11 +4,10 @@ import { useUser } from "@/features/user/store.ts"
 
 import Auth        from "@/features/auth/Auth.vue"
 import MyQuiz      from "@/features/quiz/myQuiz/MyQuiz.vue"
-import AllQuiz     from "@/features/quiz/allQuiz/AllQuiz.vue"
 import CreateQuiz  from "@/features/quiz/shared/CreateQuiz.vue"
 import QuizInfo    from "@/features/quiz/shared/QuizInfo.vue"
 import ProfilePage from "@/pages/ProfilePage/ProfilePage.vue"
-import AdminPage from "@/pages/AdminPage/AdminPage.vue"
+import AnalyticsPage from "@/pages/AnalyticsPage/AnalyticsPage.vue"
 
 const router = createRouter({
     history: createWebHistory(),
@@ -48,27 +47,20 @@ const router = createRouter({
             meta: { requiresAuth: true, requiresCreator: true },
         },
 
-        // ── Admin routes ─────────────────────────────────────────────────────────
-        {
-            path: "/all-quizzes",
-            name: "all-quizzes",
-            component: AllQuiz,
-            meta: { requiresAuth: true, requiresAdmin: true },
-        },
-
-        {
-          path: "/admin",
-          name: "admin-apannel",
-          component: AdminPage,
-          meta: {requiresAuth: true, requiresAdmin: true },
-        },
-
         // ── Profile ──────────────────────────────────────────────────────────────
         {
             path: "/profile",
             name: "profile",
             component: ProfilePage,
             meta: { requiresAuth: true },
+        },
+
+        // ── Analytics ────────────────────────────────────────────────────────────
+        {
+            path: "/analytics",
+            name: "analytics",
+            component: AnalyticsPage,
+            meta: { requiresAuth: true, requiresCreator: true },
         },
 
         // ── Fallback ─────────────────────────────────────────────────────────────
@@ -92,10 +84,9 @@ router.beforeEach((to) => {
         return { name: "auth" }
     }
 
-
-    // Нужна роль admin
-    if (to.meta.requiresAdmin && !user.isAdmin) {
-        return { name: "my-quizzes" }
+    // Нужна роль creator
+    if (to.meta.requiresCreator && !user.isCreator) {
+        return { name: "auth" }
     }
 
     return true

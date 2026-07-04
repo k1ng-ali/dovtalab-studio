@@ -5,6 +5,7 @@ import type { QuestionIn, ContextIn } from "@/features/quiz/types.ts"
 import QuestionEditorModal from "@/features/quiz/shared/QuestionEditorModal.vue"
 import QuestionPreview     from "@/features/quiz/shared/Questionpreview.vue"
 import ContextEditor       from "@/features/quiz/shared/ContextEditor.vue"
+import StatusBadge         from "@/features/quiz/shared/StatusBadge.vue"
 import { McDelete2Line, FlPenSparkle } from "@kalimahapps/vue-icons"
 import {useMessage} from "@/shared/alerts/useMessage.ts";
 
@@ -94,9 +95,9 @@ function openPreview(q: QuestionIn) {
 }
 
 function openNewContext()           {
-  messageStore.warning("Временно недоступно")
-  //closeAll();
-  //contextEditorState.value = "new"
+  //messageStore.warning("Временно недоступно")
+  closeAll();
+  contextEditorState.value = "new"
 }
 
 function openEditContext(id: number){ closeAll(); contextEditorState.value = id }
@@ -184,6 +185,7 @@ async function deleteContext(id: number) {
             <div class="ql__ctx-meta">
               <span class="ql__ctx-badge">Контекст</span>
               <span class="ql__ctx-title">{{ ctx.title }}</span>
+              <StatusBadge :status="ctx.status ?? 'draft'" />
             </div>
             <div class="ql__ctx-actions" v-if="!somethingOpen">
               <button class="ql__icon-btn" type="button" @click="openEditContext(ctx.id)">
@@ -222,10 +224,14 @@ async function deleteContext(id: number) {
               <span class="ql__item-num">{{ idx + 1 }}</span>
               <div class="ql__item-body">
                 <p class="ql__item-text">{{ q.text }}</p>
-                <span
-                    class="ql__item-type"
-                    :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
-                >{{ TYPE_LABELS[q.type] }}</span>
+                <div class="ql__item-tags">
+                  <span
+                      class="ql__item-type"
+                      :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
+                  >{{ TYPE_LABELS[q.type] }}</span>
+                  <StatusBadge :status="q.status ?? 'draft'" />
+                  <span v-if="q.has_pending_moderation" class="ql__item-pending" title="Есть правки на модерации">⏳ Есть правки</span>
+                </div>
               </div>
               <span v-if="q.image_url" class="ql__item-img">🖼</span>
               <div class="ql__item-btns" v-if="!somethingOpen">
@@ -288,10 +294,14 @@ async function deleteContext(id: number) {
             <span class="ql__item-num">{{ idx + 1 }}</span>
             <div class="ql__item-body">
               <p class="ql__item-text">{{ q.text }}</p>
-              <span
-                  class="ql__item-type"
-                  :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
-              >{{ TYPE_LABELS[q.type] }}</span>
+              <div class="ql__item-tags">
+                <span
+                    class="ql__item-type"
+                    :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
+                >{{ TYPE_LABELS[q.type] }}</span>
+                <StatusBadge :status="q.status ?? 'draft'" />
+                <span v-if="q.has_pending_moderation" class="ql__item-pending" title="Есть правки на модерации">⏳ Есть правки</span>
+              </div>
             </div>
             <span v-if="q.image_url" class="ql__item-img">🖼</span>
             <div class="ql__item-btns" v-if="!somethingOpen">
@@ -412,16 +422,13 @@ $radius-xs: 6px;
 
   &__btn-ctx {
     padding: 7px 14px;
-    //background: $ctx-soft;
-    //border: 1.5px solid rgba(59,130,246,0.2);
-    background: rgba(79, 79, 79, 0.1);
-    border: 1.5px solid rgba(138, 138, 138, 0.3);
+    background: $ctx-soft;
+    border: 1.5px solid rgba(59,130,246,0.2);
     border-radius: 30px;
-  //  color: $ctx-color;
-    color: rgba(79, 79, 79, 0.3);
+    color: $ctx-color;
     font-size: 13px;
     font-weight: 700;
-    cursor: not-allowed;
+    cursor: pointer;
     font-family: inherit;
     transition: background 0.15s;
     &:hover { background: rgba(59,130,246,0.16); }
@@ -633,6 +640,24 @@ $radius-xs: 6px;
     padding: 2px 8px;
     border-radius: 20px;
     width: max-content;
+  }
+
+  &__item-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  &__item-pending {
+    font-size: 10px;
+    font-weight: 600;
+    color: #92400E;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
   }
 
   &__item-img { font-size: 13px; opacity: 0.4; flex-shrink: 0; }

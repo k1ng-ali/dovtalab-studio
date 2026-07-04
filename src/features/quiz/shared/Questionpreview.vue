@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import type { QuestionIn } from "@/features/quiz/types.ts"
+import { ref, computed, onMounted } from "vue"
+import type { QuestionIn, QuestionModerationOut, QuestionPayload } from "@/features/quiz/types.ts"
 import { FlPenSparkle, McDelete2Line } from "@kalimahapps/vue-icons"
+import StatusBadge from "@/features/quiz/shared/StatusBadge.vue"
+import { useQuiz } from "@/features/quiz/store.ts"
 
 const props = defineProps<{
   question: QuestionIn
@@ -12,6 +15,51 @@ const emit = defineEmits<{
   delete: []
   close: []
 }>()
+
+const quizStore = useQuiz()
+const moderationInfo = ref<QuestionModerationOut | null>(null)
+const loadingModeration = ref(false)
+
+// Proposed payload parsed — backend stores it in flat format (without wrapper key)
+// We need to wrap it based on question type
+const proposedPayload = computed<QuestionPayload | null>(() => {
+  if (!moderationInfo.value?.proposed_payload) return null
+  const raw = moderationInfo.value.proposed_payload
+  
+  // If already wrapped (has type key), use directly
+  if (raw.single_choice || raw.multiple_choice || raw.matching || raw.input) {
+    return raw as unknown as QuestionPayload
+  }
+  
+  // Otherwise it's flat format — wrap based on question type
+  switch (props.question.type) {
+    case 'single_choice':
+      return { single_choice: raw } as unknown as QuestionPayload
+    case 'multiple_choice':
+      return { multiple_choice: raw } as unknown as QuestionPayload
+    case 'matching':
+      return { matching: raw } as unknown as QuestionPayload
+    case 'input':
+      return { input: raw } as unknown as QuestionPayload
+    default:
+      return null
+  }
+})
+
+const hasPendingChanges = computed(() =>
+  moderationInfo.value?.status === 'pending' && moderationInfo.value?.action === 'update'
+)
+
+onMounted(async () => {
+  // Для published вопросов — проверяем pending изменения
+  if (props.question.status === 'published' || props.question.status === 'moderating') {
+    loadingModeration.value = true
+    try {
+      moderationInfo.value = await quizStore.getQuestionModerationStatus(props.question.id)
+    } catch { /* ignore */ }
+    finally { loadingModeration.value = false }
+  }
+})
 
 const TYPE_LABELS: Record<string, string> = {
   single_choice:   "Один ответ",
@@ -35,6 +83,7 @@ const inp = p.input
       <div class="qp__meta">
         <span class="qp__index">{{ index }}</span>
         <span class="qp__type-badge">{{ TYPE_LABELS[question.type] }}</span>
+        <StatusBadge :status="question.status ?? 'draft'" />
       </div>
       <div class="qp__actions">
         <button class="qp__btn qp__btn--edit" type="button" @click="emit('edit')" title="Редактировать">
@@ -45,6 +94,88 @@ const inp = p.input
         </button>
         <button class="qp__btn qp__btn--close" type="button" @click="emit('close')" title="Закрыть">✕</button>
       </div>
+    </div>
+
+    <!-- Moderation info block -->
+    <div v-if="moderationInfo && moderationInfo.status === 'pending'" class="qp__moderation">
+      <div class="qp__mod-badge">
+        <span class="qp__mod-icon">⏳</span>
+        <span class="qp__mod-title" v-if="moderationInfo.action === 'update'">Изменения на проверке</span>
+        <span class="qp__mod-title" v-else-if="moderationInfo.action === 'create'">Ожидает публикации</span>
+        <span class="qp__mod-title" v-else-if="moderationInfo.action === 'delete'">Запрос на удаление</span>
+      </div>
+
+      <!-- Proposed text diff -->
+      <div v-if="hasPendingChanges && moderationInfo!.proposed_text && moderationInfo!.proposed_text !== question.text" class="qp__mod-diff">
+        <p class="qp__mod-diff-label">Новый текст вопроса:</p>
+        <p class="qp__mod-diff-text">{{ moderationInfo!.proposed_text }}</p>
+      </div>
+
+      <!-- Proposed payload: single_choice -->
+      <div v-if="hasPendingChanges && proposedPayload?.single_choice" class="qp__mod-diff">
+        <p class="qp__mod-diff-label">Новые варианты ответа:</p>
+        <ul class="qp__mod-options">
+          <li
+            v-for="opt in proposedPayload.single_choice.options"
+            :key="opt.id"
+            class="qp__mod-option"
+            :class="{ 'qp__mod-option--correct': opt.id === proposedPayload.single_choice!.correct }"
+          >
+            <span class="qp__mod-option-mark">{{ opt.id === proposedPayload.single_choice!.correct ? '✓' : '○' }}</span>
+            <span>{{ opt.text }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Proposed payload: multiple_choice -->
+      <div v-if="hasPendingChanges && proposedPayload?.multiple_choice" class="qp__mod-diff">
+        <p class="qp__mod-diff-label">Новые варианты ответа:</p>
+        <ul class="qp__mod-options">
+          <li
+            v-for="opt in proposedPayload.multiple_choice.options"
+            :key="opt.id"
+            class="qp__mod-option"
+            :class="{ 'qp__mod-option--correct': proposedPayload.multiple_choice!.correct.includes(opt.id) }"
+          >
+            <span class="qp__mod-option-mark">{{ proposedPayload.multiple_choice!.correct.includes(opt.id) ? '✓' : '□' }}</span>
+            <span>{{ opt.text }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Proposed payload: matching -->
+      <div v-if="hasPendingChanges && proposedPayload?.matching" class="qp__mod-diff">
+        <p class="qp__mod-diff-label">Новые соответствия:</p>
+        <div class="qp__mod-matching">
+          <div v-for="item in proposedPayload.matching.left" :key="item.id" class="qp__mod-match-row">
+            <span class="qp__mod-match-left">{{ item.text }}</span>
+            <span class="qp__mod-match-arrow">→</span>
+            <span class="qp__mod-match-right">
+              {{ proposedPayload.matching!.right.find(r => r.id === proposedPayload.matching!.pairs[item.id])?.text ?? '—' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proposed payload: input -->
+      <div v-if="hasPendingChanges && proposedPayload?.input" class="qp__mod-diff">
+        <p class="qp__mod-diff-label">Новые правильные ответы:</p>
+        <div class="qp__mod-input-answers">
+          <span v-for="(ans, i) in proposedPayload.input.answers" :key="i" class="qp__mod-input-value">
+            {{ ans.value }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rejected info -->
+    <div v-if="moderationInfo && moderationInfo.status === 'rejected'" class="qp__moderation qp__moderation--rejected">
+      <div class="qp__mod-badge">
+        <span class="qp__mod-icon">❌</span>
+        <span class="qp__mod-title">Отклонено</span>
+      </div>
+      <p v-if="moderationInfo.reason" class="qp__mod-reason">Причина: {{ moderationInfo.reason }}</p>
+      <p v-if="moderationInfo.comment" class="qp__mod-comment">{{ moderationInfo.comment }}</p>
     </div>
 
     <!-- Question text -->
@@ -258,6 +389,164 @@ const inp = p.input
     height: 1px;
     background: rgba(255,255,255,0.06);
     margin: 0;
+  }
+
+  // ── Moderation info ──
+  &__moderation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: $r-md;
+    background: rgba(245, 158, 11, 0.06);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+
+    &--rejected {
+      background: rgba(239, 68, 68, 0.05);
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+  }
+
+  &__mod-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__mod-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  &__mod-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1F2937;
+  }
+
+  &__mod-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 24px;
+  }
+
+  &__mod-diff-label {
+    font-size: 11px;
+    color: #6B7280;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  &__mod-diff-text {
+    font-size: 14px;
+    color: #234970;
+    margin: 0;
+    padding: 8px 12px;
+    background: rgba(78, 190, 194, 0.08);
+    border-radius: 8px;
+    border-left: 3px solid #4EBEC2;
+  }
+
+  &__mod-reason {
+    font-size: 12px;
+    color: #ef4444;
+    font-weight: 500;
+    margin: 0;
+    padding-left: 24px;
+  }
+
+  &__mod-comment {
+    font-size: 12px;
+    color: #6B7280;
+    margin: 0;
+    padding-left: 24px;
+  }
+
+  &__mod-options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 24px;
+  }
+
+  &__mod-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    background: rgba(78, 190, 194, 0.05);
+    border: 1px solid rgba(78, 190, 194, 0.15);
+    color: #1F2937;
+
+    &--correct {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+  }
+
+  &__mod-option-mark {
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    width: 16px;
+    text-align: center;
+  }
+
+  &__mod-matching {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 24px;
+  }
+
+  &__mod-match-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  &__mod-match-left {
+    padding: 4px 10px;
+    background: rgba(78, 190, 194, 0.08);
+    border-radius: 6px;
+    color: #234970;
+  }
+
+  &__mod-match-arrow {
+    color: #6B7280;
+    font-size: 12px;
+  }
+
+  &__mod-match-right {
+    padding: 4px 10px;
+    background: rgba(16, 185, 129, 0.08);
+    border-radius: 6px;
+    color: #065F46;
+  }
+
+  &__mod-input-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-left: 24px;
+  }
+
+  &__mod-input-value {
+    font-size: 13px;
+    padding: 4px 12px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 6px;
+    color: #065F46;
+    font-weight: 500;
   }
 
   &__body {

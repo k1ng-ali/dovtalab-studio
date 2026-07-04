@@ -1,3 +1,46 @@
+// ─── Statuses ─────────────────────────────────────────────────────────────────
+
+export type ContentStatus = "draft" | "moderating" | "published" | "archived"
+
+export type ModerationStatus = "pending" | "approved" | "rejected"
+
+// ─── Moderation ──────────────────────────────────────────────────────────────
+
+export interface QuizModerationOut {
+    id: number
+    quiz_id: number
+    moderator_id?: number | null
+    status: ModerationStatus
+    reason?: string | null
+    comment?: string | null
+    created_at: string
+}
+
+export interface ContextModerationOut {
+    id: number
+    context_id: number
+    moderator_id?: number | null
+    status: ModerationStatus
+    reason?: string | null
+    comment?: string | null
+    created_at: string
+}
+
+export type QuestionModerationAction = "create" | "update" | "delete"
+
+export interface QuestionModerationOut {
+    id: number
+    question_id: number
+    moderator_id?: number | null
+    status: ModerationStatus
+    action: QuestionModerationAction
+    reason?: string | null
+    comment?: string | null
+    proposed_text?: string | null
+    proposed_payload?: Record<string, unknown> | null
+    created_at: string
+}
+
 // ─── Quiz ────────────────────────────────────────────────────────────────────
 
 export interface QuizOut {
@@ -16,6 +59,7 @@ export interface ContextIn {
     text: string
     rule?: string
     order: number
+    status?: ContentStatus
     detail?: {
         questions: number
     }
@@ -46,10 +90,11 @@ export interface QuizIn {
     title: string
     description: string
     time_limit: number
+    status?: ContentStatus
     contexts?: ContextIn[]
     created_at: string
     details?: {
-        type: "single_choice" | "multiple_choice" | "matching" | "input"
+        type: QuestionType
         total: number
         completed: number
     }
@@ -139,4 +184,25 @@ export interface QuestionIn {
     image_url?: string
     payload: QuestionPayload
     order: number
+    status?: ContentStatus
+    has_pending_moderation?: boolean
+}
+
+// ─── Stats (creator) ─────────────────────────────────────────────────────────
+
+export interface QuizStats {
+    quiz_id: number
+    quiz_title: string
+    total_attempts: number
+    unique_users: number
+    avg_score?: number | null
+    avg_duration_sec?: number | null
+}
+
+export interface WeakQuestion {
+    question_id: number
+    question_text: string
+    total_attempts: number
+    error_count: number
+    error_rate: number
 }

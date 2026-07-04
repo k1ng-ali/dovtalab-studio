@@ -8,7 +8,6 @@ import UserBage from "@/features/user/components/UserBage.vue";
       <h2>Dovtalab Studio</h2>
       <div class="routs">
       <router-link to="/my-quizzes" class="rout">Мои викторины</router-link>
-      <router-link to="/all-quizzes" class="rout">Все викторины</router-link>
       </div>
     </div>
     <div class="content-bottom">

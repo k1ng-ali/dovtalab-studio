@@ -3,6 +3,7 @@ import { useMyQuiz} from "@/features/quiz/myQuiz/store.ts";
 import { storeToRefs } from "pinia"
 import { onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
+import StatusBadge from "@/features/quiz/shared/StatusBadge.vue"
 
 const quizStore = useMyQuiz()
 const { quizzes } = storeToRefs(quizStore)
@@ -62,6 +63,7 @@ function goToQuiz(id: number) {
           <div class="quiz-card__body">
             <div class="quiz-card__top">
               <span class="quiz-card__hash">#{{ quiz.hash_code }}</span>
+              <StatusBadge :status="quiz.status" />
               <span class="quiz-card__date">{{ formatDate(quiz.created_at) }}</span>
             </div>
             <h3 class="quiz-card__title">{{ quiz.title }}</h3>

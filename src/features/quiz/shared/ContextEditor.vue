@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive } from "vue"
-import { useQuiz } from "@/features/quiz/store.ts"
+import { useMyQuiz } from "@/features/quiz/myQuiz/store.ts";
 import type { ContextIn } from "@/features/quiz/types.ts"
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const emit = defineEmits<{
   cancelled: []
 }>()
 
-const quizStore = useQuiz()
+const quizStore = useMyQuiz()
 const loading = ref(false)
 const error = ref("")
 const isEdit = !!props.context
@@ -117,12 +117,7 @@ async function submit() {
 </template>
 
 <style scoped lang="scss">
-$bg: #111c2e;
-$accent: #FFC02D;
-$accent-dim: rgba(255, 192, 45, 0.1);
-$text: #e2e8f0;
-$muted: rgba(226, 232, 240, 0.55);
-$radius: 8px;
+@use '@/shared/styles/_tokens' as *;
 
 .ce {
   display: flex;
@@ -140,7 +135,7 @@ $radius: 8px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: $accent;
+    color: $ctx;
     margin: 0;
   }
 
@@ -155,14 +150,14 @@ $radius: 8px;
     color: $muted;
   }
 
-  &__req { color: #ff6b6b; }
+  &__req { color: $red; }
   &__optional { opacity: 0.6; }
 
   &__input,
   &__textarea {
     background: $bg;
-    border: 1.5px solid rgba(255,255,255,0.08);
-    border-radius: $radius;
+    border: 1.5px solid $border;
+    border-radius: $r-sm;
     color: $text;
     font-size: 14px;
     padding: 9px 12px;
@@ -173,13 +168,13 @@ $radius: 8px;
     width: 100%;
     box-sizing: border-box;
 
-    &:focus { border-color: rgba(255,192,45,0.5); }
+    &:focus { border-color: $ctx; }
     &:disabled { opacity: 0.5; cursor: not-allowed; }
-    &::placeholder { color: rgba(255,255,255,0.18); }
+    &::placeholder { color: rgba(0, 0, 0, 0.25); }
   }
 
   &__error {
-    color: #ff6b6b;
+    color: $red;
     font-size: 13px;
     margin: 0;
   }
@@ -192,22 +187,24 @@ $radius: 8px;
 
   &__btn {
     padding: 8px 20px;
-    border-radius: $radius;
+    border-radius: $r-sm;
     border: none;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    font-family: inherit;
     transition: background 0.15s, opacity 0.15s;
 
     &--cancel {
-      background: rgba(255,255,255,0.06);
+      background: rgba(0, 0, 0, 0.04);
       color: $muted;
-      &:hover:not(:disabled) { color: $text; }
+      border: 1.5px solid $border;
+      &:hover:not(:disabled) { color: $text; background: rgba(0, 0, 0, 0.06); }
     }
 
     &--save {
-      background: $accent;
-      color: #111827;
+      background: $ctx;
+      color: #fff;
       &:hover:not(:disabled) { opacity: 0.88; }
       &:disabled { opacity: 0.4; cursor: not-allowed; }
     }

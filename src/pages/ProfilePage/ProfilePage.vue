@@ -24,7 +24,6 @@ onMounted(async () => {
 
 const user   = computed(() => userStore.user)
 const config = computed(() => userStore.config)
-const is_admin = computed(() => userStore.isAdmin)
 const is_creator = computed(() => userStore.isCreator)
 const is_pro = computed(() => userStore.is_pro)
 
@@ -127,7 +126,6 @@ const avatarError = ref(false)
             {{ user?.first_name }} {{ user?.last_name }}
           </h2>
           <span v-if="is_creator" class="badge creator">✦ Creator</span>
-          <span v-if="is_admin" class="badge admin">🔰 Admin</span>
         </div>
         <p class="username" v-if="user?.username">@{{ user.username }}</p>
         <p class="joined">С нами с {{ joinedLabel }}</p>
@@ -358,12 +356,6 @@ const avatarError = ref(false)
      background: rgba(78, 190, 194, 0.18);
      color: #234970;
      border: 1px solid rgba(78, 190, 194, 0.4);
-  }
-
-  &.admin {
-    background: #234970;
-    color: white;
-    border: 1px solid rgba(78, 190, 194, 0.4);
   }
 }
 

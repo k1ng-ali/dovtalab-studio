@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Accessdenied from "@/pages/Accessdenied.vue";
 import Navigator from "@/features/navigator/Navigator.vue";
+import NotificationBell from "@/features/notifications/NotificationBell.vue";
 import {useUser} from "@/features/user/store.ts"
 import {computed, onMounted, ref, watch} from "vue"
 import {useAuthStore} from "@/features/auth/store.ts";
@@ -34,7 +35,7 @@ onMounted(async () => {
   if (import.meta.env.VITE_DEV_MODE === 'true') {
     try {
 
-      const { data } = await http.post('/auth/dev-login')
+      const { data } = await http.post('/auth/dev-login', {user_id: 3})
       authStore.accessToken = data.access_token
       authStore.status = 'authenticated'
       appState.value = 'ok'
@@ -123,6 +124,7 @@ onMounted(async () => {
   <Accessdenied v-if="!is_creator && appState === 'ok'"
                 class="accessdenied"
   />
+  <NotificationBell v-if="appState === 'ok' && is_creator" class="notification-bell" />
   <Navigator />
   <div class="layout">
     <main class="content">
@@ -144,4 +146,10 @@ onMounted(async () => {
   padding: 20px;
 }
 
+.notification-bell {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 50;
+}
 </style>

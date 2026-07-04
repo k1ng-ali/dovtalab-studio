@@ -1,53 +1,74 @@
 import type {QuestionIn, QuestionOut, QuizIn, QuizOut, QuizUpdateOut} from "@/features/quiz/types.ts";
 import {http} from "@/shared/api/http.ts";
-
-export const myQuizzes = () => http.get<QuizIn[]>('/my-quizzes/')
-
-export const allQuizzes = () => http.get<QuizIn[]>('/quizzes/all')
-
-export const getQuiz = (quiz_id: number) => http.get<QuizIn>(`/quizzes/${quiz_id}`)
-
-export const createQuiz = (quiz: QuizOut) => http.post<QuizIn>('/quizzes/', quiz)
-
-export const updateQuiz = (quiz: QuizUpdateOut) => http.patch(`/quizzes/${quiz.id}`, quiz)
-
-export const deleteQuiz = (quiz_id: number) => http.delete(`/quizzes/${quiz_id}`)
-
-// Добавь эти функции в свой существующий api.ts файл
-// Получить вопросы викторины
-export const getQuestions = (quiz_id: number) =>
-    http.get<QuestionIn[]>(`/quizzes/${quiz_id}/questions`);
-
-// Создать вопрос
-export const createQuestion = (data: QuestionOut) =>
-    http.post<QuestionIn>(`/questions/`, data);
-
-// Обновить вопрос
-export const updateQuestion = (question_id: number, data: Partial<QuestionOut>) =>
-    http.patch<QuestionIn>(`/questions/${question_id}`, data);
-
-// Удалить вопрос
-export const deleteQuestion = (question_id: number) =>
-    http.delete(`/questions/${question_id}`);
-
-// Загрузка изображения — возвращает { url: string }
-export const uploadImage = (formData: FormData, question_id: number) =>
-    http.post<QuestionIn>(`/questions/upload-image/${question_id}`, formData)
-
 import type { ContextIn, ContextCreateOut, ContextUpdateOut } from "@/features/quiz/types"
 
-// GET /quizzes/{quiz_id}/contexts
+// ─── Quiz CRUD ───────────────────────────────────────────────────────────────
+
+export const myQuizzes = () => http.get<QuizIn[]>('/studio/quizzes/my')
+
+export const getQuiz = (quiz_id: number) => http.get<QuizIn>(`/studio/quizzes/${quiz_id}`)
+
+export const createQuiz = (quiz: QuizOut) => http.post<QuizIn>('/studio/quizzes/', quiz)
+
+export const updateQuiz = (quiz: QuizUpdateOut) => http.patch(`/studio/quizzes/${quiz.id}`, quiz)
+
+export const deleteQuiz = (quiz_id: number) => http.delete(`/studio/quizzes/${quiz_id}`)
+
+// ─── Questions CRUD ──────────────────────────────────────────────────────────
+
+export const getQuestions = (quiz_id: number) =>
+    http.get<QuestionIn[]>(`/studio/quizzes/${quiz_id}/questions`);
+
+export const createQuestion = (data: QuestionOut) =>
+    http.post<QuestionIn>(`/studio/questions/`, data);
+
+export const updateQuestion = (question_id: number, data: Partial<QuestionOut>) =>
+    http.patch<QuestionIn>(`/studio/questions/${question_id}`, data);
+
+export const deleteQuestion = (question_id: number) =>
+    http.delete(`/studio/questions/${question_id}`);
+
+export const uploadImage = (formData: FormData, question_id: number) =>
+    http.post<QuestionIn>(`/studio/questions/upload-image/${question_id}`, formData)
+
+// ─── Contexts CRUD ───────────────────────────────────────────────────────────
+
 export const getContexts = (quiz_id: number) =>
-    http.get<ContextIn[]>(`/quizzes/${quiz_id}/contexts`)
+    http.get<ContextIn[]>(`/studio/quizzes/${quiz_id}/contexts`)
 
-// POST /quizzes/{quiz_id}/contexts
 export const createContext = (context: ContextCreateOut) =>
-    http.post<ContextIn>(`/quizzes/${context.quiz_id}/contexts`, context)
+    http.post<ContextIn>(`/studio/quizzes/${context.quiz_id}/contexts`, context)
 
-// PATCH /contexts/{id}
 export const updateContext = (context: ContextUpdateOut) =>
-    http.patch<ContextIn>(`/contexts/${context.id}`, context)
+    http.patch<ContextIn>(`/studio/contexts/${context.id}`, context)
 
-// DELETE /contexts/{id}
 export const deleteContext = (id: number) =>
-    http.delete(`/contexts/${id}`)
+    http.delete(`/studio/contexts/${id}`)
+
+// ─── Moderation ──────────────────────────────────────────────────────────────
+
+export const submitQuizForModeration = (quiz_id: number) =>
+    http.post(`/studio/quizzes/${quiz_id}/submit-for-moderation`)
+
+export const getQuizModerationStatus = (quiz_id: number) =>
+    http.get(`/studio/quizzes/${quiz_id}/moderation-status`)
+
+export const submitContextForModeration = (context_id: number) =>
+    http.post(`/studio/contexts/${context_id}/submit-for-moderation`)
+
+export const getContextModerationStatus = (context_id: number) =>
+    http.get(`/studio/contexts/${context_id}/moderation-status`)
+
+export const submitQuestionForModeration = (question_id: number) =>
+    http.post(`/studio/questions/${question_id}/submit-for-moderation`)
+
+export const getQuestionModerationStatus = (question_id: number) =>
+    http.get(`/studio/questions/${question_id}/moderation-status`)
+
+// ─── Stats ───────────────────────────────────────────────────────────────────
+
+export const getQuizStats = (quiz_id: number) =>
+    http.get(`/studio/quizzes/${quiz_id}/stats`)
+
+export const getWeakQuestions = (quiz_id: number, limit = 10) =>
+    http.get(`/studio/quizzes/${quiz_id}/weak-questions?limit=${limit}`)

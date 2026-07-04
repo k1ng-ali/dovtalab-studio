@@ -4,6 +4,8 @@ import type {
     QuizIn, QuizOut, QuizUpdateOut,
     QuestionOut, QuestionIn,
     ContextIn, ContextCreateOut, ContextUpdateOut,
+    QuizModerationOut, ContextModerationOut, QuestionModerationOut,
+    QuizStats, WeakQuestion,
 } from "@/features/quiz/types";
 
 export const useQuiz = defineStore("quiz", {
@@ -62,14 +64,11 @@ export const useQuiz = defineStore("quiz", {
 
         async createContext(context_out: ContextCreateOut): Promise<ContextIn> {
             const { data } = await api.createContext(context_out);
-            //this.contexts.push(data);
             return data;
         },
 
         async updateContext(context_out: ContextUpdateOut): Promise<ContextIn> {
             const { data } = await api.updateContext(context_out);
-            //const idx = this.contexts.findIndex(c => c.id === context_out.id);
-            //if (idx !== -1) this.contexts[idx] = data;
             return data;
         },
 
@@ -85,17 +84,13 @@ export const useQuiz = defineStore("quiz", {
             return data;
         },
 
-        // стало:
         async createQuestion(question_out: QuestionOut): Promise<QuestionIn> {
             const { data } = await api.createQuestion(question_out);
-            //this.questions.push(data);  // ← добавляем в стор
             return data;
         },
 
         async updateQuestion(question_id: number, question_out: Partial<QuestionOut>): Promise<QuestionIn> {
             const { data } = await api.updateQuestion(question_id, question_out);
-            //const idx = this.questions.findIndex(q => q.id === question_id);
-            //if (idx !== -1) this.questions[idx] = data;
             return data;
         },
 
@@ -107,6 +102,56 @@ export const useQuiz = defineStore("quiz", {
         async uploadImage(file: FormData, question_id: number) {
             const { data } = await api.uploadImage(file, question_id);
             return data.image_url;
+        },
+
+        // ─── Moderation ──────────────────────────────────────────────────────
+        async submitQuizForModeration(quiz_id: number): Promise<QuizModerationOut> {
+            const { data } = await api.submitQuizForModeration(quiz_id);
+            // Обновляем статус в локальном массиве
+            const idx = this.quizzes.findIndex(q => q.id === quiz_id);
+            if (idx !== -1) this.quizzes[idx].status = 'moderating';
+            return data;
+        },
+
+        async getQuizModerationStatus(quiz_id: number): Promise<QuizModerationOut | null> {
+            const { data } = await api.getQuizModerationStatus(quiz_id);
+            return data;
+        },
+
+        async submitContextForModeration(context_id: number): Promise<ContextModerationOut> {
+            const { data } = await api.submitContextForModeration(context_id);
+            const idx = this.contexts.findIndex(c => c.id === context_id);
+            if (idx !== -1) this.contexts[idx].status = 'moderating';
+            return data;
+        },
+
+        async getContextModerationStatus(context_id: number): Promise<ContextModerationOut | null> {
+            const { data } = await api.getContextModerationStatus(context_id);
+            return data;
+        },
+
+        // ─── Question Moderation ─────────────────────────────────────────────
+        async submitQuestionForModeration(question_id: number): Promise<QuestionModerationOut> {
+            const { data } = await api.submitQuestionForModeration(question_id);
+            const idx = this.questions.findIndex(q => q.id === question_id);
+            if (idx !== -1) this.questions[idx].status = 'moderating';
+            return data;
+        },
+
+        async getQuestionModerationStatus(question_id: number): Promise<QuestionModerationOut | null> {
+            const { data } = await api.getQuestionModerationStatus(question_id);
+            return data;
+        },
+
+        // ─── Stats ───────────────────────────────────────────────────────────
+        async getQuizStats(quiz_id: number): Promise<QuizStats> {
+            const { data } = await api.getQuizStats(quiz_id);
+            return data;
+        },
+
+        async getWeakQuestions(quiz_id: number, limit = 10): Promise<WeakQuestion[]> {
+            const { data } = await api.getWeakQuestions(quiz_id, limit);
+            return data;
         },
     },
 });

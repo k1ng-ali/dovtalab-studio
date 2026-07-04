@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { onMounted, ref, computed } from "vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 import { useRouter } from "vue-router"
-import type { QuizIn } from "@/features/quiz/types.ts"
+import type { QuizIn, QuizModerationOut } from "@/features/quiz/types.ts"
 import { IoOutlineCopy, McDelete2Line, ByEdit } from "@kalimahapps/vue-icons"
 import QuizEditor from "@/features/quiz/shared/QuizEditor.vue"
+import StatusBadge from "@/features/quiz/shared/StatusBadge.vue"
 
 const props = defineProps<{ quiz_id: number }>()
 
@@ -15,10 +16,26 @@ const quiz      = ref<QuizIn | null>(null)
 const isEditing = ref(false)
 const copyHint  = ref(false)
 const deleting  = ref(false)
+const submitting = ref(false)
+const moderationInfo = ref<QuizModerationOut | null>(null)
+
+const canSubmitForModeration = computed(() => {
+  if (!quiz.value) return false
+  return quiz.value.status === 'draft' || quiz.value.status === undefined
+})
+
+const isPublished = computed(() => quiz.value?.status === 'published')
+const isModerating = computed(() => quiz.value?.status === 'moderating')
 
 onMounted(async () => {
   quiz.value = await quizStore.fetchQuiz(props.quiz_id)
-  console.log(quiz.value)
+
+  // Подгружаем статус модерации если на модерации
+  if (quiz.value?.status === 'moderating') {
+    try {
+      moderationInfo.value = await quizStore.getQuizModerationStatus(props.quiz_id)
+    } catch { /* может быть null */ }
+  }
 })
 
 function onSaved(updated: QuizIn) {
@@ -48,15 +65,27 @@ function formatTime(seconds: number) {
   return `${s} сек`
 }
 
-
 async function onDelete() {
   if (!confirm("Удалить викторину? Это действие необратимо.")) return
   deleting.value = true
   try {
-    const status = await quizStore.deleteQuiz(props.quiz_id)
-    if (status === 204) router.push({ name: "my-quizzes" })
+    await quizStore.deleteQuiz(props.quiz_id)
+    router.push({ name: "my-quizzes" })
   } finally {
     deleting.value = false
+  }
+}
+
+async function submitForModeration() {
+  if (!quiz.value || submitting.value) return
+  submitting.value = true
+  try {
+    moderationInfo.value = await quizStore.submitQuizForModeration(props.quiz_id)
+    quiz.value.status = 'moderating'
+  } catch (e: any) {
+    alert(e?.response?.data?.detail ?? 'Ошибка при отправке на модерацию')
+  } finally {
+    submitting.value = false
   }
 }
 </script>
@@ -70,7 +99,6 @@ async function onDelete() {
       <!-- Шапка: название + действия -->
       <div class="qv__top">
         <div class="qv__left">
-          <!-- Кнопка назад -->
           <button class="qv__back" type="button" @click="router.back()">‹</button>
           <h2 class="qv__title">{{ quiz.title }}</h2>
         </div>
@@ -106,6 +134,11 @@ async function onDelete() {
 
         <span class="qv__meta-dot" />
 
+        <!-- Статус -->
+        <StatusBadge :status="quiz.status" />
+
+        <span class="qv__meta-dot" />
+
         <!-- Дата -->
         <span class="qv__meta-item">
           📅 {{ formatDate(quiz.created_at) }}
@@ -117,6 +150,56 @@ async function onDelete() {
         <span class="qv__meta-item" :class="{ 'qv__meta-item--teal': quiz.time_limit > 0 }">
           ⏱ {{ formatTime(quiz.time_limit) }}
         </span>
+      </div>
+
+      <!-- ── Блок модерации ── -->
+      <div class="qv__moderation">
+        <!-- Кнопка отправки на модерацию -->
+        <button
+            v-if="canSubmitForModeration"
+            class="qv__mod-btn"
+            :disabled="submitting"
+            @click="submitForModeration"
+        >
+          {{ submitting ? 'Отправка...' : '📤 Отправить на модерацию' }}
+        </button>
+
+        <!-- Инфо: на модерации -->
+        <div v-if="isModerating" class="qv__mod-info qv__mod-info--pending">
+          <span class="qv__mod-info-icon">⏳</span>
+          <div class="qv__mod-info-text">
+            <span class="qv__mod-info-title">Ожидает проверки</span>
+            <span v-if="moderationInfo?.created_at" class="qv__mod-info-date">
+              Отправлено {{ formatDate(moderationInfo.created_at) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Инфо: опубликован -->
+        <div v-if="isPublished" class="qv__mod-info qv__mod-info--published">
+          <span class="qv__mod-info-icon">✅</span>
+          <div class="qv__mod-info-text">
+            <span class="qv__mod-info-title">Опубликовано</span>
+            <span class="qv__mod-info-date">Викторина доступна пользователям</span>
+          </div>
+        </div>
+
+        <!-- Инфо: отклонён (вернулся в draft после reject) -->
+        <div
+            v-if="canSubmitForModeration && moderationInfo?.status === 'rejected'"
+            class="qv__mod-info qv__mod-info--rejected"
+        >
+          <span class="qv__mod-info-icon">❌</span>
+          <div class="qv__mod-info-text">
+            <span class="qv__mod-info-title">Отклонено модератором</span>
+            <span v-if="moderationInfo.reason" class="qv__mod-info-reason">
+              Причина: {{ moderationInfo.reason }}
+            </span>
+            <span v-if="moderationInfo.comment" class="qv__mod-info-date">
+              {{ moderationInfo.comment }}
+            </span>
+          </div>
+        </div>
       </div>
 
     </template>
@@ -299,6 +382,99 @@ $r-sm:        8px;
     color: $muted;
 
     &--teal { color: $teal; font-weight: 500; }
+  }
+
+  // ── Модерация ──
+  &__moderation {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  &__mod-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid $teal-border;
+    background: $teal-soft;
+    color: $accent;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+
+    &:hover {
+      background: rgba(78, 190, 194, 0.2);
+      box-shadow: 0 2px 10px rgba(78, 190, 194, 0.2);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__mod-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid;
+
+    &--pending {
+      background: rgba(245, 158, 11, 0.06);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    &--published {
+      background: rgba(16, 185, 129, 0.06);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    &--rejected {
+      background: rgba(239, 68, 68, 0.05);
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+  }
+
+  &__mod-info-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+
+  &__mod-info-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__mod-info-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: $text;
+  }
+
+  &__mod-info-date {
+    font-size: 12px;
+    color: $muted;
+  }
+
+  &__mod-info-reason {
+    font-size: 12px;
+    color: $red;
+    font-weight: 500;
   }
 }
 

@@ -30,21 +30,27 @@ export const useAuthStore = defineStore("auth", {
             }
         },
 
-        async testLogin() {
+        async devLogin() {
             try {
-                const { data } = await api.testLogin()
+                const { data } = await api.devLogin()
                 this.accessToken = data.access_token
-                localStorage.setItem('refresh_token', data.refresh_token)
+                this.status = 'authenticated'
+                if (data.refresh_token) {
+                    localStorage.setItem('refresh_token', data.refresh_token)
+                }
             } catch (e: any) {
-                console.error('login error:', e)
-                // Добавь это чтобы видеть в дебаг оверлее
+                console.error('dev-login error:', e)
                 throw new Error(e?.response?.data?.detail ?? e?.message ?? JSON.stringify(e))
             }
         },
 
         // --- Login Widget -----
 
-        async loginWithTelegram(payload: { code: string; nonce: string; code_verifier: string, redirect_uri: string }) {
+        async loginWithTelegram(payload: {
+            code: string;
+            nonce: string;
+            code_verifier: string,
+            redirect_uri: string }) {
             this.status = 'loading'
             try {
                 const { data } = await api.telegramLogin(payload)

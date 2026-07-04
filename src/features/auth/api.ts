@@ -6,11 +6,10 @@ import type {
 export const telegramAuth = (data: any) =>
     http.post('/auth/telegram/webapp', data)
 
-// api.ts
 export const refreshToken = (body?: { refresh_token?: string }) =>
     http.post('/auth/refresh', body ?? {})
 
-export const testLogin = () => http.get('/auth/test')
+export const devLogin = () => http.post('/auth/dev-login')
 
 export const logout = () =>
     http.post('/auth/logout')
