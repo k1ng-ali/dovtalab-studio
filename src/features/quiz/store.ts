@@ -109,7 +109,7 @@ export const useQuiz = defineStore("quiz", {
             const { data } = await api.submitQuizForModeration(quiz_id);
             // Обновляем статус в локальном массиве
             const idx = this.quizzes.findIndex(q => q.id === quiz_id);
-            if (idx !== -1) this.quizzes[idx].status = 'moderating';
+            if (idx !== -1 && this.quizzes[idx]) this.quizzes[idx].status = 'moderating';
             return data;
         },
 
@@ -121,7 +121,7 @@ export const useQuiz = defineStore("quiz", {
         async submitContextForModeration(context_id: number): Promise<ContextModerationOut> {
             const { data } = await api.submitContextForModeration(context_id);
             const idx = this.contexts.findIndex(c => c.id === context_id);
-            if (idx !== -1) this.contexts[idx].status = 'moderating';
+            if (idx !== -1 && this.contexts[idx]) this.contexts[idx].status = 'moderating';
             return data;
         },
 
@@ -134,7 +134,7 @@ export const useQuiz = defineStore("quiz", {
         async submitQuestionForModeration(question_id: number): Promise<QuestionModerationOut> {
             const { data } = await api.submitQuestionForModeration(question_id);
             const idx = this.questions.findIndex(q => q.id === question_id);
-            if (idx !== -1) this.questions[idx].status = 'moderating';
+            if (idx !== -1 && this.questions[idx]) this.questions[idx].status = 'moderating';
             return data;
         },
 

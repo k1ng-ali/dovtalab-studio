@@ -151,7 +151,7 @@ const inp = p.input
             <span class="qp__mod-match-left">{{ item.text }}</span>
             <span class="qp__mod-match-arrow">→</span>
             <span class="qp__mod-match-right">
-              {{ proposedPayload.matching!.right.find(r => r.id === proposedPayload.matching!.pairs[item.id])?.text ?? '—' }}
+              {{ proposedPayload.matching!.right.find(r => r.id === proposedPayload?.matching!.pairs[item.id])?.text ?? '—' }}
             </span>
           </div>
         </div>

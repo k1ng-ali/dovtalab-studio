@@ -2,7 +2,7 @@
 import { onMounted, ref } from "vue"
 import { useAnalytics } from "@/features/analytics/store"
 import { storeToRefs } from "pinia"
-import type { WeakQuestion } from "@/features/analytics/types"
+//import type { WeakQuestion } from "@/features/analytics/types"
 
 const store = useAnalytics()
 const { summary, loading, weakQuestions, weakLoading } = storeToRefs(store)

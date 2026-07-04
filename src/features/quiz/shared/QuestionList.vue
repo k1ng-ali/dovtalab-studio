@@ -7,9 +7,9 @@ import QuestionPreview     from "@/features/quiz/shared/Questionpreview.vue"
 import ContextEditor       from "@/features/quiz/shared/ContextEditor.vue"
 import StatusBadge         from "@/features/quiz/shared/StatusBadge.vue"
 import { McDelete2Line, FlPenSparkle } from "@kalimahapps/vue-icons"
-import {useMessage} from "@/shared/alerts/useMessage.ts";
+//import {useMessage} from "@/shared/alerts/useMessage.ts";
 
-const messageStore = useMessage();
+//const messageStore = useMessage();
 
 const props = defineProps<{ quiz_id: number }>()
 
