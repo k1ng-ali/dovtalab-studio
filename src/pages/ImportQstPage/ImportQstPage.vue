@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { parseQstText, parseQstFile, importQst } from '@/features/quiz/api'
 import type { ParsedQuestion } from '@/features/quiz/api'
 import type { QuestionIn } from '@/features/quiz/types'
 import QuestionEditorModal from '@/features/quiz/shared/QuestionEditorModal.vue'
 import { useNavStore } from '@/shared/stores/useNavStore'
-import { BsArrowLeft } from '@kalimahapps/vue-icons'
 
 const props = defineProps<{ quiz_id: number }>()
 const router = useRouter()
@@ -95,6 +94,7 @@ const handleFileUpload = async (event: Event) => {
 const openEditor = (index: number) => {
   const q = questions.value[index]
   editingIndex.value = index
+  if (!q) {return}
 
   // Convert ParsedQuestion → QuestionIn for the editor
   const correctIndices = q.options.filter(o => o.is_correct).map(o => o.id)
@@ -138,6 +138,7 @@ const onEditorSaved = (updated: QuestionIn) => {
   if (editingIndex.value === null) return
 
   const q = questions.value[editingIndex.value]
+  if (!q) {return}
   q.text = updated.text
 
   // Extract options from payload
