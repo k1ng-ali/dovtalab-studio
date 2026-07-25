@@ -9,6 +9,7 @@ const props = defineProps<{
   order?: number
   context_id?: number | null
   question?: QuestionIn
+  localOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -76,6 +77,7 @@ onUnmounted(() => {
                   :order="order"
                   :context_id="context_id"
                   :question="question"
+                  :local-only="localOnly"
                   @saved="emit('saved', $event)"
                   @cancelled="emit('cancelled')"
               />

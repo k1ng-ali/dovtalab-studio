@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
+import { useRouter } from "vue-router"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuestionIn, ContextIn } from "@/features/quiz/types.ts"
 import QuestionEditorModal from "@/features/quiz/shared/QuestionEditorModal.vue"
@@ -14,6 +15,7 @@ import { McDelete2Line, FlPenSparkle } from "@kalimahapps/vue-icons"
 const props = defineProps<{ quiz_id: number }>()
 
 const quizStore = useQuiz()
+const router = useRouter()
 const questions  = ref<QuestionIn[]>([])
 const contexts   = ref<ContextIn[]>([])
 const loading    = ref(true)
@@ -152,6 +154,9 @@ async function deleteContext(id: number) {
         <span class="ql__count">{{ questions.length }}</span>
       </div>
       <div class="ql__header-actions" v-if="!somethingOpen && !loading">
+        <button class="ql__btn-import" type="button" @click="router.push(`/quiz/${quiz_id}/import`)">
+          📥 Импорт
+        </button>
         <button class="ql__btn-ctx" type="button" @click="openNewContext">
           + Контекст
         </button>
@@ -404,6 +409,7 @@ $radius-xs: 6px;
   &__header-actions {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
   }
 
   &__btn-new {
@@ -432,6 +438,20 @@ $radius-xs: 6px;
     font-family: inherit;
     transition: background 0.15s;
     &:hover { background: rgba(59,130,246,0.16); }
+  }
+
+  &__btn-import {
+    padding: 7px 14px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1.5px solid rgba(245, 158, 11, 0.25);
+    border-radius: 30px;
+    color: #d97706;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+    &:hover { background: rgba(245, 158, 11, 0.18); }
   }
 
   // ── Панели (редакторы) ──

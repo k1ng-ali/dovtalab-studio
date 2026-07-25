@@ -70,6 +70,7 @@ const props = defineProps<{
   order?: number
   context_id?: number | null
   question?: QuestionIn
+  localOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -330,6 +331,20 @@ async function submit() {
       order: props.question?.order ?? props.order ?? 0,
       quiz_id: props.quiz_id,
       context_id: props.question?.context_id ?? props.context_id ?? null,
+    }
+
+    // Local-only mode: просто emit без API-запроса
+    if (props.localOnly) {
+      const localResult: QuestionIn = {
+        id: props.question?.id ?? -1,
+        text: payload.text,
+        type: payload.type,
+        payload: payload.payload,
+        order: payload.order,
+        context_id: payload.context_id,
+      }
+      emit("saved", localResult)
+      return
     }
 
     // selectedFile.value — новый файл или null (файл не менялся / удалён)

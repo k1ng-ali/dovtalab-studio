@@ -84,6 +84,7 @@ onMounted(async () => {
 
   // 1. Уже есть accessToken в памяти
   if (authStore.accessToken) {
+    await user.fetchProfile()
     appState.value = 'ok'
     await router.push('/')
     return
@@ -136,7 +137,7 @@ onMounted(async () => {
 <style scoped>
 .layout {
   display: flex;
-  height: 100vh;
+  min-height: 100vh;
   width: 100%;
 }
 
@@ -144,6 +145,7 @@ onMounted(async () => {
   display: flex;
   width: 100%;
   padding: 20px;
+  overflow-x: hidden;
 }
 
 .notification-bell {

@@ -9,6 +9,9 @@ import QuizInfo    from "@/features/quiz/shared/QuizInfo.vue"
 import ProfilePage from "@/pages/ProfilePage/ProfilePage.vue"
 import AnalyticsPage from "@/pages/AnalyticsPage/AnalyticsPage.vue"
 
+const ImportQstPage = () => import("@/pages/ImportQstPage/ImportQstPage.vue")
+const CreatorRequiredPage = () => import("@/pages/CreatorRequiredPage/CreatorRequiredPage.vue")
+
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -46,6 +49,13 @@ const router = createRouter({
             props: route => ({ quiz_id: Number(route.params.quiz_id) }),
             meta: { requiresAuth: true, requiresCreator: true },
         },
+        {
+            path: "/quiz/:quiz_id/import",
+            name: "quiz-import",
+            component: ImportQstPage,
+            props: route => ({ quiz_id: Number(route.params.quiz_id) }),
+            meta: { requiresAuth: true, requiresCreator: true },
+        },
 
         // ── Profile ──────────────────────────────────────────────────────────────
         {
@@ -64,6 +74,13 @@ const router = createRouter({
         },
 
         // ── Fallback ─────────────────────────────────────────────────────────────
+        {
+            path: "/creator-required",
+            name: "creator-required",
+            component: CreatorRequiredPage,
+            meta: { requiresAuth: true },
+        },
+
         {
             path: "/:pathMatch(.*)*",
             redirect: "/my-quizzes",
@@ -84,9 +101,9 @@ router.beforeEach((to) => {
         return { name: "auth" }
     }
 
-    // Нужна роль creator
+    // Нужна роль creator — если нет, показываем страницу подписки
     if (to.meta.requiresCreator && !user.isCreator) {
-        return { name: "auth" }
+        return { name: "creator-required" }
     }
 
     return true

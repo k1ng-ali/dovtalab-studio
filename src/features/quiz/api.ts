@@ -72,3 +72,56 @@ export const getQuizStats = (quiz_id: number) =>
 
 export const getWeakQuestions = (quiz_id: number, limit = 10) =>
     http.get(`/studio/quizzes/${quiz_id}/weak-questions?limit=${limit}`)
+
+
+// ─── QST Import ──────────────────────────────────────────────────────────────
+
+export interface ParsedOption {
+    id: number
+    text: string
+    is_correct: boolean
+}
+
+export interface ParsedQuestion {
+    index: number
+    text: string
+    type: 'single_choice' | 'multiple_choice'
+    options: ParsedOption[]
+    error: string | null
+}
+
+export interface QstParseResult {
+    questions: ParsedQuestion[]
+    total: number
+    valid: number
+    errors: number
+}
+
+export interface ImportQstRequest {
+    quiz_id: number
+    questions: {
+        text: string
+        type: string
+        options: { id: number; text: string; is_correct: boolean }[]
+    }[]
+}
+
+export interface ImportQstResponse {
+    imported: number
+    status: string
+}
+
+export const parseQstText = (text: string) => {
+    const formData = new FormData()
+    formData.append('text', text)
+    return http.post<QstParseResult>('/studio/questions/parse-qst', formData)
+}
+
+export const parseQstFile = (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return http.post<QstParseResult>('/studio/questions/parse-qst', formData)
+}
+
+export const importQst = (data: ImportQstRequest) =>
+    http.post<ImportQstResponse>('/studio/questions/import-qst', data)
