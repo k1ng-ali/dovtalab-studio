@@ -73,7 +73,7 @@ const recheck = async () => {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: #F6F6F6;
+  background: transparent;
 }
 
 .card {
@@ -98,12 +98,12 @@ const recheck = async () => {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  color: #234970;
+  color: var(--c-navy-900);
 }
 
 .desc {
   margin: 0;
-  color: #6B7280;
+  color: var(--c-muted);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -144,7 +144,7 @@ const recheck = async () => {
 .btn-primary {
   width: 100%;
   padding: 14px;
-  background: linear-gradient(135deg, #4EBEC2, #234970);
+  background: var(--grad-primary);
   color: white;
   border: none;
   border-radius: 14px;
@@ -161,7 +161,7 @@ const recheck = async () => {
   width: 100%;
   padding: 12px;
   background: transparent;
-  color: #234970;
+  color: var(--c-navy-900);
   border: 1.5px solid rgba(35, 73, 112, 0.2);
   border-radius: 14px;
   font-size: 14px;
@@ -175,7 +175,7 @@ const recheck = async () => {
 .error {
   margin: 0;
   font-size: 13px;
-  color: #ef4444;
+  color: var(--c-danger);
 }
 
 .success {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
 import type { QuestionIn, QuestionModerationOut, QuestionPayload } from "@/features/quiz/types.ts"
-import { FlPenSparkle, McDelete2Line } from "@kalimahapps/vue-icons"
+import FlPenSparkle from '@iconify-vue/solar/pen-linear'
+import McDelete2Line from '@iconify-vue/solar/trash-bin-minimalistic-linear'
 import StatusBadge from "@/features/quiz/shared/StatusBadge.vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 
@@ -328,7 +329,7 @@ const inp = p.input
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.07em;
-    color: #234970;
+    color: var(--c-navy-900);
     background: rgba(35, 73, 112, 0.3);
     padding: 3px 10px;
     border-radius: 20px;
@@ -356,7 +357,7 @@ const inp = p.input
 
     &:hover { background: rgba(255,255,255,0.3); }
 
-    &--edit:hover  { color: #234970; }
+    &--edit:hover  { color: var(--c-navy-900); }
     &--delete:hover { color: #ff6b6b; }
     &--close {
       font-size: 13px;
@@ -421,7 +422,7 @@ const inp = p.input
   &__mod-title {
     font-size: 13px;
     font-weight: 600;
-    color: #1F2937;
+    color: var(--c-ink);
   }
 
   &__mod-diff {
@@ -433,7 +434,7 @@ const inp = p.input
 
   &__mod-diff-label {
     font-size: 11px;
-    color: #6B7280;
+    color: var(--c-muted);
     margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -441,17 +442,17 @@ const inp = p.input
 
   &__mod-diff-text {
     font-size: 14px;
-    color: #234970;
+    color: var(--c-navy-900);
     margin: 0;
     padding: 8px 12px;
     background: rgba(78, 190, 194, 0.08);
     border-radius: 8px;
-    border-left: 3px solid #4EBEC2;
+    border-left: 3px solid var(--c-teal-600);
   }
 
   &__mod-reason {
     font-size: 12px;
-    color: #ef4444;
+    color: var(--c-danger);
     font-weight: 500;
     margin: 0;
     padding-left: 24px;
@@ -459,7 +460,7 @@ const inp = p.input
 
   &__mod-comment {
     font-size: 12px;
-    color: #6B7280;
+    color: var(--c-muted);
     margin: 0;
     padding-left: 24px;
   }
@@ -483,7 +484,7 @@ const inp = p.input
     font-size: 13px;
     background: rgba(78, 190, 194, 0.05);
     border: 1px solid rgba(78, 190, 194, 0.15);
-    color: #1F2937;
+    color: var(--c-ink);
 
     &--correct {
       background: rgba(16, 185, 129, 0.08);
@@ -517,11 +518,11 @@ const inp = p.input
     padding: 4px 10px;
     background: rgba(78, 190, 194, 0.08);
     border-radius: 6px;
-    color: #234970;
+    color: var(--c-navy-900);
   }
 
   &__mod-match-arrow {
-    color: #6B7280;
+    color: var(--c-muted);
     font-size: 12px;
   }
 
@@ -600,7 +601,7 @@ const inp = p.input
     display: block;
     width: 16px;
     height: 16px;
-    border: 2px solid #6B7280;
+    border: 2px solid var(--c-muted);
     background: transparent;
     transition: border-color 0.15s;
 
@@ -613,7 +614,7 @@ const inp = p.input
         content: '';
         position: absolute;
         inset: 2px;
-        background: #234970;
+        background: var(--c-navy-900);
       }
     }
   }
@@ -638,7 +639,7 @@ const inp = p.input
   &__option-text {
     flex: 1;
     font-size: 14px;
-    color: #1F2937;
+    color: var(--c-ink);
     min-width: 0;
   }
 

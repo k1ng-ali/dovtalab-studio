@@ -162,15 +162,15 @@ const presets = [
 </template>
 
 <style scoped lang="scss">
-$bg:        #F6F6F6;
-$card:      #ffffff;
-$text:      #222222;
-$muted:     #6B7280;
-$border:    rgba(0, 0, 0, 0.08);
-$accent:    #234970;
-$teal:      #4EBEC2;
-$teal-soft: rgba(78, 190, 194, 0.12);
-$red:       #ef4444;
+$bg:        rgba(23, 46, 74, 0.04);
+$card:      var(--glass-bg-strong);
+$text:      var(--c-ink);
+$muted:     var(--c-muted);
+$border:    var(--c-line);
+$accent:    var(--c-navy-900);
+$teal:      var(--c-teal-600);
+$teal-soft: rgba(78, 190, 194, 0.14);
+$red:       var(--c-danger);
 $radius:    16px;
 $radius-sm: 10px;
 

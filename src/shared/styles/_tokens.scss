@@ -2,39 +2,39 @@
 // Подключай через @use или @import в каждом компоненте
 
 // Палитра
-$bg:          #F6F6F6;
-$bg-subtle:   #f0f4f8;
+$bg:          rgba(23, 46, 74, 0.04);
+$bg-subtle:   rgba(23, 46, 74, 0.04);
 
-$card:        #ffffff;
-$card-raised: #ffffff;
+$card:        var(--glass-bg-strong);
+$card-raised: var(--glass-bg-strong);
 
-$text:        #222222;
-$text-2:      #4B5563;
+$text:        var(--c-ink);
+$text-2:      var(--c-ink-2);
 
-$muted:       #6B7280;
-$muted-light: rgba(107, 114, 128, 0.45);
+$muted:       var(--c-muted);
+$muted-light: var(--c-muted-2);
 
 // Borders
-$border:      rgba(0, 0, 0, 0.07);
-$border-md:   rgba(0, 0, 0, 0.12);
+$border:      var(--c-line);
+$border-md:   var(--c-line-2);
 
 // Акценты
-$accent:      #234970;
+$accent:      var(--c-navy-900);
 $accent-soft: rgba(35, 73, 112, 0.08);
 
-$teal:        #4EBEC2;
-$teal-soft:   rgba(78, 190, 194, 0.12);
-$teal-mid:    rgba(78, 190, 194, 0.25);
+$teal:        var(--c-teal-600);
+$teal-soft:   rgba(78, 190, 194, 0.14);
+$teal-mid:    var(--c-teal-tint);
 
-$teal-border: rgba(78, 190, 194, 0.35);
+$teal-border: var(--c-teal-tint-border);
 
 // Success
-$green:       #10B981;
-$green-soft:  rgba(16, 185, 129, 0.1);
+$green:       var(--c-success);
+$green-soft:  var(--c-success-tint);
 
 // Danger
-$red:         #EF4444;
-$red-soft:    rgba(239, 68, 68, 0.08);
+$red:         var(--c-danger);
+$red-soft:    var(--c-danger-tint);
 
 // Контекст (синий)
 $ctx:         #3b82f6;
@@ -42,10 +42,10 @@ $ctx-soft:    rgba(59, 130, 246, 0.10);
 $ctx-border:  rgba(59, 130, 246, 0.25);
 
 // Статусы
-$green:       #16a34a;
-$green-soft:  rgba(22, 163, 74, 0.10);
-$red:         #ef4444;
-$red-soft:    rgba(239, 68, 68, 0.08);
+$green:       var(--c-success);
+$green-soft:  var(--c-success-tint);
+$red:         var(--c-danger);
+$red-soft:    var(--c-danger-tint);
 
 // Радиусы
 $r-xl:   20px;
@@ -55,15 +55,15 @@ $r-sm:   8px;
 $r-xs:   6px;
 
 // Shadows
-$shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
-$shadow-md: 0 4px 16px rgba(0,0,0,0.08);
-$shadow-lg: 0 8px 28px rgba(0,0,0,0.10);
-$shadow-card:  0 2px 12px rgba(0, 0, 0, 0.06);
-$shadow-hover: 0 4px 20px rgba(78, 190, 194, 0.14);
+$shadow-sm: 0 1px 4px rgba(23, 46, 74, 0.06);
+$shadow-md: var(--shadow-card);
+$shadow-lg: var(--shadow-pop);
+$shadow-card:  var(--shadow-card);
+$shadow-hover: 0 10px 28px rgba(23, 46, 74, 0.12);
 
 
 // Bottom nav clearance (Telegram Mini App)
 $nav-h: 100px;
 
 // Типографика
-$font: system-ui, -apple-system, sans-serif;
+$font: var(--font-ui);

@@ -35,7 +35,7 @@ export const RISK_LABELS: Record<RiskReason, string> = {
 }
 
 const GRADIENTS = [
-    "linear-gradient(135deg, #4EBEC2, #234970)",
+    "linear-gradient(135deg, #0F7A80, #1E3F63)",
     "linear-gradient(135deg, #f59e0b, #ef4444)",
     "linear-gradient(135deg, #8b5cf6, #3b82f6)",
     "linear-gradient(135deg, #10b981, #0ea5e9)",
@@ -77,10 +77,10 @@ export function formatScore(score: number | null | undefined) {
 }
 
 export function scoreColor(score: number | null | undefined) {
-    if (score == null) return "#9CA3AF"
-    if (score >= 80) return "#10B981"
-    if (score >= 50) return "#f59e0b"
-    return "#EF4444"
+    if (score == null) return "#6B7A8C"
+    if (score >= 80) return "#0B6B70"
+    if (score >= 50) return "#B45309"
+    return "#E8833A"
 }
 
 /** Сколько осталось до дедлайна: «2 д», «5 ч», «просрочено». */

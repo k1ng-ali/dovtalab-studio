@@ -57,7 +57,7 @@ onMounted(async () => {
   &__error {
     text-align: center;
     padding: 60px 0;
-    color: #6B7280;
+    color: var(--c-muted);
     font-size: 15px;
   }
 }

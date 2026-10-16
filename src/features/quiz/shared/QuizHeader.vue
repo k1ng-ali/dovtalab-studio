@@ -2,7 +2,9 @@
 import { ref, reactive } from "vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuizIn } from "@/features/quiz/types.ts"
-import { IoOutlineCopy, ByEdit, McDelete2Line } from "@kalimahapps/vue-icons"
+import IoOutlineCopy from '@iconify-vue/solar/copy-linear'
+import ByEdit from '@iconify-vue/solar/pen-new-square-linear'
+import McDelete2Line from '@iconify-vue/solar/trash-bin-minimalistic-linear'
 import { useRouter } from "vue-router"
 
 const props = defineProps<{ quiz: QuizIn }>()
@@ -195,17 +197,17 @@ const timePresets = [
 </template>
 
 <style scoped lang="scss">
-$bg:        #F6F6F6;
-$card:      #ffffff;
-$text:      #222222;
-$text-2:    #4B5563;
-$muted:     #9CA3AF;
-$accent:    #234970;
-$teal:      #4EBEC2;
-$teal-soft: rgba(78, 190, 194, 0.12);
+$bg:        rgba(23, 46, 74, 0.04);
+$card:      var(--glass-bg-strong);
+$text:      var(--c-ink);
+$text-2:    var(--c-ink-2);
+$muted:     var(--c-muted);
+$accent:    var(--c-navy-900);
+$teal:      var(--c-teal-600);
+$teal-soft: rgba(78, 190, 194, 0.14);
 $teal-bdr:  rgba(78, 190, 194, 0.3);
-$border:    rgba(0, 0, 0, 0.07);
-$red:       #EF4444;
+$border:    var(--c-line);
+$red:       var(--c-danger);
 $r-md:      14px;
 $r-sm:      10px;
 

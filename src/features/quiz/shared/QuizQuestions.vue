@@ -40,8 +40,8 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
-$text: #e2e8f0;
-$muted: rgba(226, 232, 240, 0.6);
+$text: var(--c-ink);
+$muted: var(--c-muted);
 
 .qp {
   display: flex;

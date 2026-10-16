@@ -149,7 +149,7 @@ function trendIcon(trend: number | null) {
                 <td>
                   <span class="trend">
                     <svg v-if="sparkline(s)" width="72" height="24" viewBox="-2 -2 76 28" class="spark">
-                      <polyline :points="sparkline(s)" fill="none" stroke="#4EBEC2" stroke-width="2"
+                      <polyline :points="sparkline(s)" fill="none" stroke="#0B6B70" stroke-width="2"
                                 stroke-linejoin="round" stroke-linecap="round" />
                     </svg>
                     <span v-if="s.trend != null" :title="`Изменение среднего: ${s.trend > 0 ? '+' : ''}${s.trend}`">
@@ -248,7 +248,7 @@ function trendIcon(trend: number | null) {
     cursor: pointer;
     font-family: inherit;
 
-    &:hover .chart__bar { background: #234970; }
+    &:hover .chart__bar { background: var(--c-navy-900); }
   }
 
   &__bar {
@@ -256,7 +256,7 @@ function trendIcon(trend: number | null) {
     max-width: 28px;
     min-height: 2px;
     border-radius: 4px 4px 0 0;
-    background: #4EBEC2;
+    background: var(--c-teal-600);
     transition: background 0.15s, height 0.4s ease;
   }
 
@@ -297,7 +297,7 @@ function trendIcon(trend: number | null) {
   }
   &__value { font-size: 13px; font-weight: 700; color: $text-2; }
   &__track { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.06); overflow: hidden; }
-  &__fill { height: 100%; border-radius: 3px; background: #4EBEC2; }
+  &__fill { height: 100%; border-radius: 3px; background: var(--c-teal-600); }
   &__sub { font-size: 11px; color: $muted; }
 }
 

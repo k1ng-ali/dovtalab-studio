@@ -3,7 +3,7 @@ import { onMounted, computed, ref } from 'vue'
 import { useUser } from '@/features/user/store.ts'
 import { useHeaderStore } from '@/shared/stores/useHeaderStore.ts'
 import { useNavStore } from '@/shared/stores/useNavStore.ts'
-import { AkSignOut } from '@kalimahapps/vue-icons';
+import AkSignOut from '@iconify-vue/solar/logout-2-linear'
 import router from "@/app/router.ts";
 
 const userStore   = useUser()
@@ -231,7 +231,7 @@ const avatarError = ref(false)
   flex-direction: column;
   gap: 24px;
   min-height: 100vh;
-  background: #F6F6F6;
+  background: transparent;
   max-width: 900px;
   margin: 0 auto;   // ← вместо margin-left: calc(...)
   width: 100%;
@@ -299,7 +299,7 @@ const avatarError = ref(false)
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #4EBEC2, #234970);
+    background: var(--grad-primary);
     color: #fff;
     font-size: 30px;
     font-weight: 700;
@@ -319,7 +319,7 @@ const avatarError = ref(false)
   border: 2px solid #fff;
 
   &.pro {
-    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    background: linear-gradient(135deg, #f59e0b, var(--c-danger));
     color: #fff;
   }
 }
@@ -343,7 +343,7 @@ const avatarError = ref(false)
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  color: #234970;
+  color: var(--c-navy-900);
 }
 
 .badge {
@@ -354,7 +354,7 @@ const avatarError = ref(false)
 
   &.creator {
      background: rgba(78, 190, 194, 0.18);
-     color: #234970;
+     color: var(--c-navy-900);
      border: 1px solid rgba(78, 190, 194, 0.4);
   }
 }
@@ -362,7 +362,7 @@ const avatarError = ref(false)
 .username {
   margin: 0;
   font-size: 14px;
-  color: #9CA3AF;
+  color: var(--c-muted-2);
   font-weight: 500;
 }
 
@@ -384,7 +384,7 @@ const avatarError = ref(false)
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: #9CA3AF;
+  color: var(--c-muted-2);
   text-transform: uppercase;
   letter-spacing: 0.8px;
   padding: 0 4px;
@@ -427,13 +427,13 @@ const avatarError = ref(false)
 .stat-value {
   font-size: 20px;
   font-weight: 800;
-  color: #234970;
+  color: var(--c-navy-900);
   line-height: 1;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #9CA3AF;
+  color: var(--c-muted-2);
   font-weight: 500;
 }
 
@@ -477,12 +477,12 @@ const avatarError = ref(false)
 .setting-name {
   font-size: 15px;
   font-weight: 600;
-  color: #234970;
+  color: var(--c-navy-900);
 }
 
 .setting-desc {
   font-size: 12px;
-  color: #9CA3AF;
+  color: var(--c-muted-2);
 }
 
 /* ── Toggle switch ── */
@@ -499,7 +499,7 @@ const avatarError = ref(false)
   padding: 0;
 
   &.on {
-    background: linear-gradient(135deg, #4EBEC2, #234970);
+    background: var(--grad-primary);
   }
 
   &.loading {
@@ -548,7 +548,7 @@ const avatarError = ref(false)
   background: transparent;
   font-size: 13px;
   font-weight: 500;
-  color: #6B7280;
+  color: var(--c-muted);
   font-family: inherit;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -559,7 +559,7 @@ const avatarError = ref(false)
   &.active {
     background: rgba(78, 190, 194, 0.12);
     border-color: rgba(78, 190, 194, 0.5);
-    color: #234970;
+    color: var(--c-navy-900);
     font-weight: 700;
   }
 }

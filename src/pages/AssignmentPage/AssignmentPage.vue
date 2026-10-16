@@ -382,7 +382,7 @@ function back() {
     background: rgba(0, 0, 0, 0.06);
     overflow: hidden;
 
-    div { height: 100%; background: linear-gradient(90deg, #4EBEC2, #234970); }
+    div { height: 100%; background: linear-gradient(90deg, var(--c-teal-600), var(--c-navy-900)); }
   }
 }
 
@@ -411,14 +411,14 @@ function back() {
     justify-content: flex-end;
     align-items: center;
 
-    &:hover .dist__bar { background: #234970; }
+    &:hover .dist__bar { background: var(--c-navy-900); }
   }
 
   &__bar {
     width: 70%;
     min-height: 2px;
     border-radius: 4px 4px 0 0;
-    background: #4EBEC2;
+    background: var(--c-teal-600);
     transition: background 0.15s, height 0.4s ease;
   }
 

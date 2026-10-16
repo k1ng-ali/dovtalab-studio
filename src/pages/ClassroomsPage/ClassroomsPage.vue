@@ -139,7 +139,7 @@ function open(id: number) {
     padding: 9px 18px;
     border-radius: 30px;
     border: none;
-    background: linear-gradient(135deg, #4EBEC2, #234970);
+    background: var(--grad-primary);
     color: #fff;
     font-family: inherit;
     font-size: 14px;

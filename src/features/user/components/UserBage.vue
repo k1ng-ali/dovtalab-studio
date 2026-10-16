@@ -2,7 +2,7 @@
 import {useUser} from "@/features/user/store.ts";
 import {useAuthStore} from "@/features/auth/store.ts";
 import {onMounted} from "vue";
-import { AkSignOut } from '@kalimahapps/vue-icons';
+import AkSignOut from '@iconify-vue/solar/logout-2-linear'
 import { useRouter} from "vue-router"
 
 const userStore = useUser();

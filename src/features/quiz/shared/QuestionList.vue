@@ -7,7 +7,8 @@ import QuestionEditorModal from "@/features/quiz/shared/QuestionEditorModal.vue"
 import QuestionPreview     from "@/features/quiz/shared/Questionpreview.vue"
 import ContextEditor       from "@/features/quiz/shared/ContextEditor.vue"
 import StatusBadge         from "@/features/quiz/shared/StatusBadge.vue"
-import { McDelete2Line, FlPenSparkle } from "@kalimahapps/vue-icons"
+import McDelete2Line from '@iconify-vue/solar/trash-bin-minimalistic-linear'
+import FlPenSparkle from '@iconify-vue/solar/pen-linear'
 //import {useMessage} from "@/shared/alerts/useMessage.ts";
 
 //const messageStore = useMessage();
@@ -33,10 +34,10 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  single_choice:   "#4EBEC2",
-  multiple_choice: "#234970",
-  matching:        "#f59e0b",
-  input:           "#10b981",
+  single_choice:   "#0B6B70",
+  multiple_choice: "#1E3F63",
+  matching:        "#E8833A",
+  input:           "#4EBEC2",
 }
 
 onMounted(async () => {
@@ -347,18 +348,18 @@ async function deleteContext(id: number) {
 </template>
 
 <style scoped lang="scss">
-$bg:        #F6F6F6;
-$card:      #ffffff;
-$text:      #222222;
-$muted:     #6B7280;
-$border:    rgba(0,0,0,0.08);
-$accent:    #234970;
-$teal:      #4EBEC2;
-$teal-soft: rgba(78, 190, 194, 0.12);
-$teal-mid:  rgba(78, 190, 194, 0.22);
+$bg:        rgba(23, 46, 74, 0.04);
+$card:      var(--glass-bg-strong);
+$text:      var(--c-ink);
+$muted:     var(--c-muted);
+$border:    var(--c-line);
+$accent:    var(--c-navy-900);
+$teal:      var(--c-teal-600);
+$teal-soft: rgba(78, 190, 194, 0.14);
+$teal-mid:  var(--c-teal-tint);
 $ctx-color: #3b82f6;
 $ctx-soft:  rgba(59, 130, 246, 0.1);
-$red:       #ef4444;
+$red:       var(--c-danger);
 $radius:    16px;
 $radius-sm: 10px;
 $radius-xs: 6px;

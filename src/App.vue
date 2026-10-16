@@ -144,14 +144,24 @@ onMounted(async () => {
 .content {
   display: flex;
   width: 100%;
-  padding: 20px;
+  box-sizing: border-box;
+  padding: calc(var(--sat) + 16px) 14px calc(var(--sab) + 110px);
   overflow-x: hidden;
+}
+
+@media (min-width: 1024px) {
+  .layout { padding-left: calc(var(--sidebar-w) + 18px); box-sizing: border-box; }
+  .content { padding: 24px 28px 48px; }
 }
 
 .notification-bell {
   position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 50;
+  top: calc(var(--sat) + 14px);
+  right: 14px;
+  z-index: 120;
+}
+
+@media (min-width: 1024px) {
+  .notification-bell { top: 22px; right: 26px; }
 }
 </style>

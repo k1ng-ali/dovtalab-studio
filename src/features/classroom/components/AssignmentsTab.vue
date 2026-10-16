@@ -127,7 +127,7 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
   &__fill {
     height: 100%;
     border-radius: 3px;
-    background: linear-gradient(90deg, #4EBEC2, #234970);
+    background: linear-gradient(90deg, var(--c-teal-600), var(--c-navy-900));
     transition: width 0.4s ease;
   }
 }

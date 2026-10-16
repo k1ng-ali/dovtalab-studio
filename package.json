@@ -12,6 +12,8 @@
     "deploy": "gh-pages -d dist -r https://github.com/k1ng-ali/dovtalab-studio.git"
   },
   "dependencies": {
+    "@fontsource/onest": "^5.3.1",
+    "@iconify-vue/solar": "^1.0.9",
     "@kalimahapps/vue-icons": "^1.9.5",
     "@vueuse/core": "^14.2.1",
     "ant-design-vue": "^4.2.6",

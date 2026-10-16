@@ -76,7 +76,7 @@ const logout = () => {
   width: calc(100% - 40px);
   padding: 20px;
   height: 100vh;
-  background: #F6F6F6;
+  background: transparent;
   z-index: 90;
 }
 
@@ -87,7 +87,7 @@ const logout = () => {
   gap: 16px;
   padding: 40px 32px;
   background: white;
-  color: #1F2937;
+  color: var(--c-ink);
   border-radius: 24px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   text-align: center;
@@ -100,14 +100,14 @@ const logout = () => {
 }
 
 .title {
-  color: #234970;
+  color: var(--c-navy-900);
   font-size: 22px;
   font-weight: 700;
   margin: 0;
 }
 
 .message {
-  color: #6B7280;
+  color: var(--c-muted);
   font-size: 15px;
   margin: 0;
   line-height: 1.5;
@@ -122,7 +122,7 @@ const logout = () => {
 
   &.creator {
     background: rgba(78, 190, 194, 0.18);
-    color: #234970;
+    color: var(--c-navy-900);
     border: 1px solid rgba(78, 190, 194, 0.4);
   }
 }
@@ -163,7 +163,7 @@ const logout = () => {
 .btn-primary {
   width: 100%;
   padding: 14px;
-  background: linear-gradient(135deg, #4EBEC2, #234970);
+  background: var(--grad-primary);
   color: white;
   border: none;
   border-radius: 14px;
@@ -181,19 +181,19 @@ const logout = () => {
   width: 100%;
   padding: 10px;
   background: transparent;
-  color: #9CA3AF;
+  color: var(--c-muted-2);
   border: none;
   font-size: 13px;
   cursor: pointer;
   font-family: inherit;
 
-  &:hover { color: #6B7280; }
+  &:hover { color: var(--c-muted); }
 }
 
 .error {
   margin: 0;
   font-size: 13px;
-  color: #ef4444;
+  color: var(--c-danger);
 }
 
 .success {

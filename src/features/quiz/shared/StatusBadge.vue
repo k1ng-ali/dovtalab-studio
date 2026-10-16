@@ -37,7 +37,7 @@ const statusConfig: Record<ContentStatus, { label: string; icon: string }> = {
 
   &--draft {
     background: rgba(107, 114, 128, 0.1);
-    color: #6B7280;
+    color: var(--c-muted);
     border: 1px solid rgba(107, 114, 128, 0.25);
   }
 
@@ -55,7 +55,7 @@ const statusConfig: Record<ContentStatus, { label: string; icon: string }> = {
 
   &--archived {
     background: rgba(107, 114, 128, 0.08);
-    color: #9CA3AF;
+    color: var(--c-muted-2);
     border: 1px solid rgba(107, 114, 128, 0.2);
   }
 }

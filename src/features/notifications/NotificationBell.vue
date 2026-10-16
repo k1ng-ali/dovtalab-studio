@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import BellIcon from '@iconify-vue/solar/bell-linear'
+import OkIcon from '@iconify-vue/solar/check-circle-linear'
+import BadIcon from '@iconify-vue/solar/close-circle-linear'
+import InfoIcon from '@iconify-vue/solar/info-circle-linear'
 import { ref, onMounted, onUnmounted } from "vue"
 import { onClickOutside } from "@vueuse/core"
 import { useNotifications } from "./store"
@@ -69,7 +73,7 @@ function formatTime(iso: string) {
   <div class="bell-wrap" ref="wrapRef">
     <!-- Bell button -->
     <button class="bell-btn" @click="toggle" :class="{ active: showDropdown }">
-      <span class="bell-icon">🔔</span>
+      <BellIcon />
       <span v-if="hasUnread" class="bell-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
     </button>
 
@@ -91,8 +95,10 @@ function formatTime(iso: string) {
             :class="{ 'notif--unread': !item.is_read }"
             @click="onClickNotification(item)"
           >
-            <span class="notif__icon">
-              {{ item.type === 'moderation_approved' ? '✅' : item.type === 'moderation_rejected' ? '❌' : '📢' }}
+            <span class="notif__icon" :class="{ 'notif__icon--ok': item.type === 'moderation_approved', 'notif__icon--bad': item.type === 'moderation_rejected' }">
+              <OkIcon v-if="item.type === 'moderation_approved'" />
+              <BadIcon v-else-if="item.type === 'moderation_rejected'" />
+              <InfoIcon v-else />
             </span>
             <div class="notif__body">
               <p class="notif__title">{{ item.title }}</p>
@@ -121,53 +127,55 @@ function formatTime(iso: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(0, 0, 0, 0.08);
-  background: #fff;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: var(--glass-border-bar);
+  background: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-bar);
+  color: var(--c-navy-900);
+  font-size: 22px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s ease, background 0.15s ease;
 
-  &:hover, &.active {
-    background: rgba(78, 190, 194, 0.08);
-    border-color: rgba(78, 190, 194, 0.3);
-  }
-}
-
-.bell-icon {
-  font-size: 18px;
+  &:active { transform: scale(0.94); }
+  &:hover, &.active { background: #FFFFFF; }
 }
 
 .bell-badge {
   position: absolute;
   top: -2px;
   right: -2px;
-  min-width: 16px;
-  height: 16px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
-  border-radius: 10px;
-  background: #ef4444;
-  color: #fff;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--c-wrong);
+  color: #FFFFFF;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #fff;
+  border: 2px solid #FFFFFF;
 }
 
 // ── Dropdown ──
 .dropdown {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
-  width: 340px;
-  max-height: 440px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  width: min(360px, calc(100vw - 28px));
+  max-height: 460px;
+  background: rgba(250, 252, 253, 0.96);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -177,22 +185,22 @@ function formatTime(iso: string) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px 10px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--c-line);
   }
 
   &__title {
-    font-size: 15px;
-    font-weight: 700;
-    color: #222;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--c-navy-900);
   }
 
   &__mark-all {
     background: none;
     border: none;
-    font-size: 12px;
-    color: #4EBEC2;
-    font-weight: 600;
+    font-size: 13px;
+    color: var(--c-teal-600);
+    font-weight: 700;
     cursor: pointer;
     font-family: inherit;
 
@@ -201,13 +209,13 @@ function formatTime(iso: string) {
 
   &__list {
     overflow-y: auto;
-    max-height: 360px;
+    max-height: 380px;
   }
 
   &__empty {
     padding: 40px 16px;
     text-align: center;
-    color: #9CA3AF;
+    color: var(--c-muted);
     font-size: 13px;
   }
 }
@@ -216,23 +224,31 @@ function formatTime(iso: string) {
 .notif {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 12px;
+  padding: 12px 18px;
   cursor: pointer;
   transition: background 0.15s;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  border-bottom: 1px solid var(--c-line);
 
-  &:hover { background: rgba(78, 190, 194, 0.04); }
+  &:hover { background: rgba(23, 46, 74, 0.03); }
   &:last-child { border-bottom: none; }
 
-  &--unread {
-    background: rgba(78, 190, 194, 0.03);
-  }
+  &--unread { background: rgba(231, 245, 246, 0.6); }
 
   &__icon {
-    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
-    margin-top: 1px;
+    border-radius: 11px;
+    background: var(--c-teal-tint);
+    color: var(--c-teal-600);
+    font-size: 18px;
+
+    &--ok { background: var(--c-success-tint); color: var(--c-success); }
+    &--bad { background: var(--c-danger-tint); color: var(--c-danger); }
   }
 
   &__body {
@@ -244,16 +260,16 @@ function formatTime(iso: string) {
   }
 
   &__title {
-    font-size: 13px;
-    font-weight: 600;
-    color: #222;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--c-navy-900);
     margin: 0;
     line-height: 1.3;
   }
 
   &__message {
     font-size: 12px;
-    color: #6B7280;
+    color: var(--c-muted);
     margin: 0;
     line-height: 1.4;
     display: -webkit-box;
@@ -264,16 +280,16 @@ function formatTime(iso: string) {
 
   &__time {
     font-size: 11px;
-    color: #9CA3AF;
+    color: var(--c-muted-2);
   }
 
   &__dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #4EBEC2;
+    background: var(--c-teal-600);
     flex-shrink: 0;
-    margin-top: 4px;
+    margin-top: 6px;
   }
 }
 

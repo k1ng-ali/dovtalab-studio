@@ -108,7 +108,7 @@ function answerText(item: AnswerReviewItem, a: AnswerPayload | null) {
   border-radius: $r-md;
   border-left: 4px solid transparent;
 
-  &--ok { border-left-color: #10B981; }
+  &--ok { border-left-color: var(--c-success); }
   &--bad { border-left-color: $red; }
   &--none { border-left-color: rgba(0, 0, 0, 0.1); }
 

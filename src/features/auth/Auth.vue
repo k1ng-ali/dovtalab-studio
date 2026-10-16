@@ -35,7 +35,7 @@ const redirect = (url:string) => {
   position: fixed;
   top: 0;
   left: 0;
-  background: #F6F6F6;
+  background: transparent;
   justify-content: center;
   align-items: center;
   width: calc(100% - 40px);
@@ -60,7 +60,7 @@ const redirect = (url:string) => {
     }
 
     & span {
-      color: #234970;
+      color: var(--c-navy-900);
     }
   }
   &__desc {

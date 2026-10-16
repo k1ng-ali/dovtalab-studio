@@ -118,7 +118,7 @@ textarea.input { resize: vertical; min-height: 70px; }
 
   &--primary {
     flex: 1;
-    background: linear-gradient(135deg, #4EBEC2, #234970);
+    background: var(--grad-primary);
     color: #fff;
     box-shadow: 0 4px 16px rgba(78, 190, 194, 0.35);
   }

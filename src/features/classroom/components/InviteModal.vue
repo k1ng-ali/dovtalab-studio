@@ -26,7 +26,7 @@ const webLink = computed(() => props.classroom ? webInviteLink(props.classroom.j
 // QR генерируется локально — код класса никуда не отправляется
 watch([() => props.show, tgLink], async ([open, link]) => {
   if (!open || !link) return
-  qr.value = await QRCode.toDataURL(link, { width: 220, margin: 1, color: { dark: "#234970", light: "#ffffff" } })
+  qr.value = await QRCode.toDataURL(link, { width: 220, margin: 1, color: { dark: "#1E3F63", light: "#ffffff" } })
 }, { immediate: true })
 
 async function copy(text: string) {
