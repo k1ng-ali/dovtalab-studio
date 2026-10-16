@@ -2,6 +2,14 @@
 import { onMounted, ref } from "vue"
 import { useAnalytics } from "@/features/analytics/store"
 import { storeToRefs } from "pinia"
+import BookIcon from '@iconify-vue/solar/notebook-linear'
+import UsersIcon from '@iconify-vue/solar/users-group-rounded-linear'
+import ListIcon from '@iconify-vue/solar/checklist-minimalistic-linear'
+import TargetIcon from '@iconify-vue/solar/target-linear'
+import TimerIcon from '@iconify-vue/solar/stopwatch-linear'
+import ChartIcon from '@iconify-vue/solar/pie-chart-2-linear'
+import ArrowDown from '@iconify-vue/solar/alt-arrow-down-linear'
+import { subjectInitials, subjectTint } from '@/shared/lib/subjectTint.ts'
 //import type { WeakQuestion } from "@/features/analytics/types"
 
 const store = useAnalytics()
@@ -41,116 +49,101 @@ function formatScore(score: number | null | undefined): string {
 <template>
   <div class="analytics">
 
-    <!-- Header -->
-    <div class="analytics__header">
-      <h1 class="analytics__title">📊 Аналитика</h1>
-      <p class="analytics__subtitle">Статистика ваших квизов</p>
-    </div>
+    <!-- Шапка -->
+    <header class="analytics__header">
+      <h1 class="analytics__title">Аналитика</h1>
+      <p class="analytics__subtitle">Статистика ваших тестов</p>
+    </header>
 
-    <!-- Loading -->
+    <!-- Загрузка -->
     <template v-if="loading">
-      <div class="analytics__skeleton" v-for="i in 3" :key="i" />
+      <div class="summary">
+        <div class="ui-skeleton analytics__skeleton-stat" v-for="i in 4" :key="i" />
+      </div>
+      <div class="ui-skeleton analytics__skeleton" v-for="i in 3" :key="'r' + i" />
     </template>
 
     <template v-else-if="summary">
 
-      <!-- Summary cards -->
-      <div class="summary-grid">
-        <div class="summary-card">
-          <span class="summary-card__icon">📚</span>
-          <span class="summary-card__value">{{ summary.total_published_quizzes }}</span>
-          <span class="summary-card__label">Опубликовано</span>
+      <!-- Сводка -->
+      <div class="summary">
+        <div class="ui-stat">
+          <span class="ui-stat__label"><BookIcon />Опубликовано</span>
+          <b class="ui-stat__value">{{ summary.total_published_quizzes }}</b>
         </div>
-        <div class="summary-card">
-          <span class="summary-card__icon">👥</span>
-          <span class="summary-card__value">{{ summary.total_unique_users }}</span>
-          <span class="summary-card__label">Пользователей</span>
+        <div class="ui-stat">
+          <span class="ui-stat__label"><UsersIcon />Пользователей</span>
+          <b class="ui-stat__value">{{ summary.total_unique_users }}</b>
         </div>
-        <div class="summary-card">
-          <span class="summary-card__icon">📝</span>
-          <span class="summary-card__value">{{ summary.total_attempts }}</span>
-          <span class="summary-card__label">Прохождений</span>
+        <div class="ui-stat">
+          <span class="ui-stat__label"><ListIcon />Прохождений</span>
+          <b class="ui-stat__value">{{ summary.total_attempts }}</b>
         </div>
-        <div class="summary-card">
-          <span class="summary-card__icon">🎯</span>
-          <span class="summary-card__value">{{ formatScore(summary.avg_score) }}</span>
-          <span class="summary-card__label">Средний балл</span>
+        <div class="ui-stat">
+          <span class="ui-stat__label"><TargetIcon />Средний балл</span>
+          <b class="ui-stat__value">{{ formatScore(summary.avg_score) }}</b>
         </div>
       </div>
 
-      <!-- Quiz list -->
-      <div class="quiz-stats-section">
-        <h3 class="quiz-stats-section__title">Мои квизы</h3>
+      <!-- Тесты -->
+      <div class="ui-section-head">
+        <h3 class="ui-section-head__title">Мои тесты</h3>
+      </div>
 
-        <div v-if="summary.quizzes.length === 0" class="quiz-stats-empty">
-          Нет опубликованных квизов
+      <div v-if="summary.quizzes.length === 0" class="ui-empty ui-card">
+        <BookIcon class="ui-empty__icon" />
+        <p class="ui-empty__title">Нет опубликованных тестов</p>
+      </div>
+
+      <div v-else class="table ui-card ui-card--list">
+        <div class="table__head">
+          <span>Тест</span>
+          <span><UsersIcon />Ученики</span>
+          <span><ListIcon />Попытки</span>
+          <span><TargetIcon />Балл</span>
+          <span><TimerIcon />Время</span>
+          <span />
         </div>
 
-        <div
-          v-for="quiz in summary.quizzes"
-          :key="quiz.quiz_id"
-          class="quiz-stat-card"
-        >
-          <div class="quiz-stat-card__main">
-            <h4 class="quiz-stat-card__title">{{ quiz.quiz_title }}</h4>
-            <div class="quiz-stat-card__metrics">
-              <span class="metric">
-                <span class="metric__icon">👥</span>
-                <span class="metric__value">{{ quiz.unique_users }}</span>
+        <div v-for="quiz in summary.quizzes" :key="quiz.quiz_id" class="table__group">
+          <div class="table__row">
+            <span class="table__title">
+              <span class="table__tile" :style="{ background: subjectTint(quiz.quiz_id).bg, color: subjectTint(quiz.quiz_id).color }">
+                {{ subjectInitials(quiz.quiz_title) }}
               </span>
-              <span class="metric">
-                <span class="metric__icon">📝</span>
-                <span class="metric__value">{{ quiz.total_attempts }}</span>
-              </span>
-              <span class="metric" v-if="quiz.avg_score != null">
-                <span class="metric__icon">🎯</span>
-                <span class="metric__value">{{ formatScore(quiz.avg_score) }}</span>
-              </span>
-              <span class="metric" v-if="quiz.avg_duration_sec">
-                <span class="metric__icon">⏱</span>
-                <span class="metric__value">{{ formatDuration(quiz.avg_duration_sec) }}</span>
-              </span>
-            </div>
+              <b>{{ quiz.quiz_title }}</b>
+            </span>
+            <span class="table__cell" data-label="Ученики">{{ quiz.unique_users }}</span>
+            <span class="table__cell" data-label="Попытки">{{ quiz.total_attempts }}</span>
+            <span class="table__cell table__cell--strong" data-label="Балл">{{ quiz.avg_score != null ? formatScore(quiz.avg_score) : '—' }}</span>
+            <span class="table__cell" data-label="Время">{{ quiz.avg_duration_sec ? formatDuration(quiz.avg_duration_sec) : '—' }}</span>
+            <span class="table__action">
+              <button
+                v-if="quiz.total_attempts > 0"
+                type="button"
+                class="ui-btn ui-btn--ghost ui-btn--sm"
+                :aria-expanded="expandedQuiz === quiz.quiz_id"
+                @click="toggleWeakQuestions(quiz.quiz_id)"
+              >
+                Слабые вопросы
+                <ArrowDown class="chevron" :class="{ open: expandedQuiz === quiz.quiz_id }" />
+              </button>
+            </span>
           </div>
 
-          <!-- Weak questions toggle -->
-          <button
-            v-if="quiz.total_attempts > 0"
-            class="quiz-stat-card__weak-btn"
-            @click="toggleWeakQuestions(quiz.quiz_id)"
-            :class="{ expanded: expandedQuiz === quiz.quiz_id }"
-          >
-            {{ expandedQuiz === quiz.quiz_id ? '▲ Скрыть' : '▼ Слабые вопросы' }}
-          </button>
-
-          <!-- Weak questions content -->
+          <!-- Слабые вопросы -->
           <Transition name="slide">
-            <div
-              v-if="expandedQuiz === quiz.quiz_id"
-              class="weak-section"
-            >
-              <div v-if="weakLoading[quiz.quiz_id]" class="weak-section__loading">
-                Загрузка...
-              </div>
+            <div v-if="expandedQuiz === quiz.quiz_id" class="weak">
+              <div v-if="weakLoading[quiz.quiz_id]" class="weak__state">Загрузка...</div>
               <template v-else-if="weakQuestions[quiz.quiz_id]?.length">
-                <div
-                  v-for="wq in weakQuestions[quiz.quiz_id]"
-                  :key="wq.question_id"
-                  class="weak-item"
-                >
-                  <div class="weak-item__text">{{ wq.question_text }}</div>
-                  <div class="weak-item__stats">
-                    <span class="weak-item__error-rate">{{ wq.error_rate }}% ошибок</span>
-                    <span class="weak-item__attempts">{{ wq.error_count }}/{{ wq.total_attempts }}</span>
-                  </div>
-                  <div class="weak-item__bar">
-                    <div class="weak-item__bar-fill" :style="{ width: wq.error_rate + '%' }" />
-                  </div>
+                <div v-for="wq in weakQuestions[quiz.quiz_id]" :key="wq.question_id" class="weak__item">
+                  <span class="weak__text">{{ wq.question_text }}</span>
+                  <span class="weak__bar"><span :style="{ width: wq.error_rate + '%' }" /></span>
+                  <span class="weak__rate">{{ wq.error_rate }}% ошибок</span>
+                  <span class="weak__count">{{ wq.error_count }}/{{ wq.total_attempts }}</span>
                 </div>
               </template>
-              <div v-else class="weak-section__empty">
-                Нет данных о слабых вопросах
-              </div>
+              <div v-else class="weak__state">Нет данных о слабых вопросах</div>
             </div>
           </Transition>
         </div>
@@ -158,276 +151,180 @@ function formatScore(score: number | null | undefined): string {
 
     </template>
 
-    <!-- Empty state -->
-    <div v-else class="analytics__empty">
-      <p class="analytics__empty-icon">📊</p>
-      <p class="analytics__empty-text">Нет данных для отображения</p>
+    <!-- Пусто -->
+    <div v-else class="ui-empty ui-card">
+      <ChartIcon class="ui-empty__icon" />
+      <p class="ui-empty__title">Нет данных для отображения</p>
+      <p class="ui-empty__text">Статистика появится, когда ученики пройдут ваши тесты</p>
     </div>
 
   </div>
 </template>
 
 <style scoped lang="scss">
-$bg: rgba(23, 46, 74, 0.04);
-$card: var(--glass-bg-strong);
-$text: var(--c-ink);
-$muted: var(--c-muted);
-$accent: var(--c-navy-900);
-$teal: var(--c-teal-600);
-$teal-soft: rgba(78, 190, 194, 0.14);
-$red: var(--c-danger);
-$radius: 16px;
-$radius-sm: 10px;
-
 .analytics {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 600px;
+  max-width: var(--content-max);
   margin: 0 auto;
-  padding: 20px 0 100px;
-  box-sizing: border-box;
 
-  &__header {
-    padding: 16px 20px;
-    background: $card;
-    border-radius: $radius;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  }
+  &__header { padding: 8px 70px 0 6px; }
 
   &__title {
-    font-size: 20px;
-    font-weight: 700;
-    color: $text;
     margin: 0;
-  }
-
-  &__subtitle {
-    font-size: 12px;
-    color: $muted;
-    margin: 4px 0 0;
-  }
-
-  &__skeleton {
-    height: 80px;
-    border-radius: $radius;
-    background: linear-gradient(90deg, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0.07) 50%, rgba(0,0,0,0.04) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
-  }
-
-  &__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 60px 20px;
-    text-align: center;
-
-    &-icon { font-size: 48px; margin: 0; }
-    &-text { font-size: 15px; color: $muted; margin: 0; }
-  }
-}
-
-// Summary cards
-.summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.summary-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 16px 12px;
-  background: $card;
-  border-radius: $radius;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  gap: 4px;
-
-  &__icon { font-size: 22px; }
-
-  &__value {
-    font-size: 24px;
+    font-size: var(--fs-display);
     font-weight: 800;
-    color: $accent;
-    line-height: 1;
+    line-height: 1.15;
+    color: var(--c-navy-900);
   }
 
-  &__label {
-    font-size: 11px;
-    color: $muted;
-    text-align: center;
-  }
+  &__subtitle { margin: 4px 0 0; font-size: 14px; color: var(--c-muted); }
+
+  &__skeleton-stat { height: 88px; border-radius: var(--r-md); }
+  &__skeleton { height: 64px; }
 }
 
-// Quiz stats section
-.quiz-stats-section {
-  display: flex;
-  flex-direction: column;
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 
-  &__title {
-    font-size: 13px;
+  @media (min-width: 900px) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+  .ui-stat__label { display: inline-flex; align-items: center; gap: 6px; svg { font-size: 16px; color: var(--c-teal-600); } }
+  .ui-stat__value { font-size: 26px; }
+}
+
+/* ── Таблица тестов ── */
+.table {
+  &__head, &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 2.4fr) repeat(4, minmax(70px, 1fr)) 170px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+  }
+
+  &__head {
+    border-bottom: 1px solid var(--c-line);
+    font-size: 12px;
     font-weight: 700;
-    color: $muted;
+    color: var(--c-muted);
     text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin: 0;
-    padding: 0 4px;
+    letter-spacing: 0.04em;
+
+    span { display: inline-flex; align-items: center; gap: 5px; }
+    svg { font-size: 14px; }
   }
-}
 
-.quiz-stats-empty {
-  text-align: center;
-  padding: 24px;
-  color: $muted;
-  font-size: 13px;
-}
-
-.quiz-stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: $card;
-  border-radius: $radius;
-  padding: 14px 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-
-  &__main {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+  &__group { border-bottom: 1px solid var(--c-line); &:last-child { border-bottom: none; } }
 
   &__title {
-    font-size: 15px;
-    font-weight: 600;
-    color: $text;
-    margin: 0;
-  }
-
-  &__metrics {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-
-  &__weak-btn {
-    align-self: flex-start;
-    background: none;
-    border: 1.5px solid rgba(0, 0, 0, 0.08);
-    border-radius: 20px;
-    padding: 5px 14px;
-    font-size: 12px;
-    font-weight: 500;
-    color: $muted;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s;
-
-    &:hover { border-color: $teal; color: $accent; }
-    &.expanded { border-color: $teal; color: $accent; background: $teal-soft; }
-  }
-}
-
-.metric {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  &__icon { font-size: 14px; }
-  &__value {
-    font-size: 14px;
-    font-weight: 600;
-    color: $text;
-  }
-}
-
-// Weak questions section
-.weak-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 0 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-
-  &__loading, &__empty {
-    font-size: 12px;
-    color: $muted;
-    padding: 8px 0;
-  }
-}
-
-.weak-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  background: rgba(239, 68, 68, 0.03);
-  border-radius: $radius-sm;
-  border-left: 3px solid rgba(239, 68, 68, 0.3);
-
-  &__text {
-    font-size: 13px;
-    color: $text;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  &__stats {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    min-width: 0;
+
+    b {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--c-navy-900);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
-  &__error-rate {
-    font-size: 12px;
-    font-weight: 600;
-    color: $red;
+  &__tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
   }
 
-  &__attempts {
-    font-size: 11px;
-    color: $muted;
+  &__cell { font-size: 15px; font-weight: 600; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+  &__cell--strong { font-weight: 800; color: var(--c-navy-900); }
+  &__action { display: flex; justify-content: flex-end; }
+
+  @media (max-width: 899px) {
+    &__head { display: none; }
+
+    &__row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px 8px;
+    }
+
+    &__title, &__action { grid-column: 1 / -1; }
+    &__action { justify-content: flex-start; }
+
+    &__cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      &::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--c-muted);
+      }
+    }
   }
+}
+
+.chevron { font-size: 16px; transition: transform 0.2s ease; &.open { transform: rotate(180deg); } }
+
+/* ── Слабые вопросы ── */
+.weak {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 12px 12px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  background: rgba(23, 46, 74, 0.04);
+
+  &__state { padding: 14px; text-align: center; font-size: 13px; color: var(--c-muted); }
+
+  &__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px 110px 60px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+
+    &:hover { background: rgba(255, 255, 255, 0.6); }
+
+    @media (max-width: 899px) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      .weak__bar { grid-column: 1 / -1; grid-row: 2; }
+      .weak__count { display: none; }
+    }
+  }
+
+  &__text { font-size: 14px; color: var(--c-ink); line-height: 1.4; }
 
   &__bar {
-    height: 4px;
-    background: rgba(0, 0, 0, 0.06);
-    border-radius: 2px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(23, 46, 74, 0.08);
     overflow: hidden;
+
+    span { display: block; height: 100%; border-radius: 3px; background: var(--c-wrong); }
   }
 
-  &__bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #f87171, var(--c-danger));
-    border-radius: 2px;
-    transition: width 0.3s ease;
-  }
+  &__rate { font-size: 13px; font-weight: 700; color: var(--c-warning-text); white-space: nowrap; }
+  &__count { font-size: 12px; color: var(--c-muted); text-align: right; }
 }
 
-// Transitions
-.slide-enter-active, .slide-leave-active {
-  transition: all 0.25s ease;
-  overflow: hidden;
-}
-.slide-enter-from, .slide-leave-to {
-  opacity: 0;
-  max-height: 0;
-}
-.slide-enter-to, .slide-leave-from {
-  opacity: 1;
-  max-height: 500px;
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+.slide-enter-active, .slide-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.slide-enter-from, .slide-leave-to { opacity: 0; transform: translateY(-6px); }
 </style>
