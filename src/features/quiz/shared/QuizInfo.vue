@@ -52,6 +52,8 @@ onMounted(async () => {
   max-width: 1000px;
   margin: 0 auto;
   padding: 8px 0 40px;
+
+  @media (max-width: 1023px) { padding-top: 56px; }
   box-sizing: border-box;
 
   &__error {
