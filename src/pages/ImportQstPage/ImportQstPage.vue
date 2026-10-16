@@ -6,6 +6,14 @@ import type { ParsedQuestion } from '@/features/quiz/api'
 import type { QuestionIn } from '@/features/quiz/types'
 import QuestionEditorModal from '@/features/quiz/shared/QuestionEditorModal.vue'
 import { useNavStore } from '@/shared/stores/useNavStore'
+import BackIcon from '@iconify-vue/solar/alt-arrow-left-linear'
+import FileIcon from '@iconify-vue/solar/upload-minimalistic-linear'
+import EditIcon from '@iconify-vue/solar/pen-linear'
+import TrashIcon from '@iconify-vue/solar/trash-bin-minimalistic-linear'
+import ScanIcon from '@iconify-vue/solar/magic-stick-3-linear'
+import CheckIcon from '@iconify-vue/solar/check-read-linear'
+import ImportIcon from '@iconify-vue/solar/import-linear'
+import WarnIcon from '@iconify-vue/solar/danger-triangle-linear'
 
 const props = defineProps<{ quiz_id: number }>()
 const router = useRouter()
@@ -34,13 +42,14 @@ const totalCount = computed(() => questions.value.length)
 const updateNav = () => {
   if (step.value === 'input') {
     navStore.showActions([
-      { label: '← Назад', variant: 'default', onClick: () => router.push(`/quiz/${props.quiz_id}`) },
+      { label: 'Назад', icon: BackIcon, variant: 'default', onClick: () => router.push(`/quiz/${props.quiz_id}`) },
     ])
   } else {
     navStore.showActions([
-      { label: '← Назад', variant: 'default', onClick: () => { step.value = 'input' } },
+      { label: 'Назад', icon: BackIcon, variant: 'default', onClick: () => { step.value = 'input' } },
       {
         label: `Добавить ${validCount.value} вопросов`,
+        icon: ImportIcon,
         variant: 'primary',
         disabled: !validCount.value || importing.value,
         onClick: handleImport,
@@ -207,92 +216,107 @@ const handleImport = async () => {
 </script>
 
 <template>
-  <div class="import-page">
-    <h1 class="title">Импорт вопросов (QST)</h1>
-
-    <!-- Step 1: Input -->
-    <div v-if="step === 'input'" class="input-step">
-      <p class="hint">
-        Вставьте текст в формате QST или загрузите файл (.txt, .qst, .docx, .pdf)
-      </p>
-
-      <div class="format-hint">
-        <code>? Текст вопроса</code><br>
-        <code>+ Правильный ответ</code><br>
-        <code>- Неправильный ответ</code>
+  <div class="imp">
+    <div class="imp__head">
+      <button class="ui-icon-btn" type="button" title="Назад" @click="step === 'preview' ? (step = 'input') : router.push(`/quiz/${quiz_id}`)"><BackIcon /></button>
+      <div class="imp__head-text">
+        <h1 class="imp__title">Импорт вопросов</h1>
+        <p class="imp__sub">{{ step === 'input' ? 'Шаг 1 из 2 · текст или файл' : 'Шаг 2 из 2 · проверьте вопросы перед добавлением' }}</p>
       </div>
+    </div>
 
-      <textarea
-        v-model="rawText"
-        class="textarea"
-        rows="14"
-        placeholder="? Вопрос 1&#10;+ Правильный ответ&#10;- Неправильный ответ&#10;&#10;? Вопрос 2&#10;+ Правильный&#10;- Неправильный"
-      />
+    <!-- Шаг 1: ввод -->
+    <div v-if="step === 'input'" class="imp__step">
+      <div class="ui-card imp__card">
+        <p class="imp__label">Формат QST</p>
+        <div class="imp__format">
+          <span class="imp__fmt"><b>?</b> Текст вопроса</span>
+          <span class="imp__fmt imp__fmt--ok"><b>+</b> Правильный ответ</span>
+          <span class="imp__fmt"><b>−</b> Неправильный ответ</span>
+        </div>
 
-      <div class="actions-row">
-        <button class="btn-parse" :disabled="!rawText.trim() || loading" @click="handleParseText">
-          {{ loading ? 'Распознаём...' : 'Распознать вопросы' }}
-        </button>
+        <textarea
+          v-model="rawText"
+          class="ui-input imp__textarea"
+          rows="14"
+          placeholder="? Вопрос 1&#10;+ Правильный ответ&#10;- Неправильный ответ&#10;&#10;? Вопрос 2&#10;+ Правильный&#10;- Неправильный"
+        />
 
-        <div class="file-upload">
+        <div class="imp__actions">
+          <button class="ui-btn ui-btn--primary" type="button" :disabled="!rawText.trim() || loading" @click="handleParseText">
+            <ScanIcon />{{ loading ? 'Распознаём…' : 'Распознать вопросы' }}
+          </button>
           <input ref="fileInput" type="file" accept=".txt,.qst,.docx,.pdf" hidden @change="handleFileUpload" />
-          <button class="btn-file" :disabled="loading" @click="fileInput?.click()">
+          <button class="ui-btn ui-btn--secondary" type="button" :disabled="loading" @click="fileInput?.click()">
             <FileIcon />Загрузить файл
           </button>
         </div>
-      </div>
+        <p class="imp__note">Поддерживаются .txt, .qst, .docx и .pdf</p>
 
-      <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="error" class="imp__alert imp__alert--error">{{ error }}</p>
+      </div>
     </div>
 
-    <!-- Step 2: Preview -->
-    <div v-if="step === 'preview'" class="preview-step">
-      <div class="stats-bar">
-        <span class="stat">Всего: {{ totalCount }}</span>
-        <span class="stat stat--ok">Корректных: {{ validCount }}</span>
-        <span v-if="totalCount - validCount > 0" class="stat stat--err">
-          С ошибками: {{ totalCount - validCount }}
-        </span>
+    <!-- Шаг 2: проверка -->
+    <div v-if="step === 'preview'" class="imp__step">
+      <div class="imp__stats">
+        <div class="ui-stat">
+          <span class="ui-stat__label">Всего</span>
+          <span class="ui-stat__value">{{ totalCount }}</span>
+        </div>
+        <div class="ui-stat">
+          <span class="ui-stat__label">Корректных</span>
+          <span class="ui-stat__value imp__ok">{{ validCount }}</span>
+        </div>
+        <div class="ui-stat">
+          <span class="ui-stat__label">С ошибками</span>
+          <span class="ui-stat__value" :class="{ imp__bad: totalCount - validCount > 0 }">{{ totalCount - validCount }}</span>
+        </div>
       </div>
 
-      <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="successMsg" class="success">{{ successMsg }}</p>
+      <p v-if="error" class="imp__alert imp__alert--error">{{ error }}</p>
+      <p v-if="successMsg" class="imp__alert imp__alert--ok"><CheckIcon />{{ successMsg }}</p>
 
-      <div class="questions-list">
+      <div class="imp__list">
         <div
           v-for="(q, i) in questions"
           :key="i"
-          class="q-card"
-          :class="{ 'q-card--error': q.error }"
+          class="ui-card imp__q"
+          :class="{ 'imp__q--error': q.error }"
         >
-          <div class="q-header">
-            <span class="q-number">#{{ i + 1 }}</span>
-            <span class="q-type">{{ q.type === 'single_choice' ? 'Один ответ' : 'Несколько' }}</span>
-            <div class="q-actions">
-              <button class="q-btn" @click="openEditor(i)" title="Редактировать"><EditIcon /></button>
-              <button class="q-btn q-btn--del" @click="removeQuestion(i)" title="Удалить"><TrashIcon /></button>
+          <div class="imp__q-head">
+            <span class="imp__q-num">{{ i + 1 }}</span>
+            <span class="ui-chip">{{ q.type === 'single_choice' ? 'Один ответ' : 'Несколько' }}</span>
+            <div class="imp__q-actions">
+              <button class="imp__q-btn" type="button" @click="openEditor(i)" title="Редактировать"><EditIcon /></button>
+              <button class="imp__q-btn imp__q-btn--del" type="button" @click="removeQuestion(i)" title="Удалить"><TrashIcon /></button>
             </div>
           </div>
 
-          <p class="q-text">{{ q.text }}</p>
-          <div class="q-options">
+          <p class="imp__q-text">{{ q.text }}</p>
+          <div class="imp__opts">
             <div
               v-for="opt in q.options"
               :key="opt.id"
-              class="q-opt"
-              :class="{ 'q-opt--correct': opt.is_correct }"
+              class="imp__opt"
+              :class="{ correct: opt.is_correct }"
             >
-              <span class="q-opt-marker">{{ opt.is_correct ? '+' : '−' }}</span>
+              <span class="imp__opt-mark"><CheckIcon v-if="opt.is_correct" /></span>
               <span>{{ opt.text }}</span>
             </div>
           </div>
 
-          <p v-if="q.error" class="q-error">{{ q.error }}</p>
+          <p v-if="q.error" class="imp__q-error"><WarnIcon />{{ q.error }}</p>
         </div>
+      </div>
+
+      <div v-if="!questions.length" class="ui-empty ui-card">
+        <WarnIcon class="ui-empty__icon" />
+        <p class="ui-empty__title">Вопросы не найдены</p>
+        <p class="ui-empty__text">Проверьте формат текста и попробуйте снова</p>
       </div>
     </div>
 
-    <!-- Question Editor Modal (for editing individual parsed questions) -->
     <QuestionEditorModal
       :show="editModalOpen"
       :quiz_id="quiz_id"
@@ -306,238 +330,167 @@ const handleImport = async () => {
 </template>
 
 <style scoped lang="scss">
-@use '@/shared/styles/_tokens' as *;
-
-.import-page {
-  max-width: 700px;
-  margin: 0 auto;
-  padding: 0 4px;
-  padding-bottom: 120px;
-  width: 100%;
-}
-
-.title {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: 700;
-  color: $text;
-}
-
-/* ── Input Step ── */
-.input-step {
+.imp {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.hint {
-  margin: 0;
-  color: $muted;
-  font-size: 14px;
-}
-
-.format-hint {
-  padding: 12px 16px;
-  background: $accent-soft;
-  border-radius: $r-md;
-  font-size: 13px;
-  color: $accent;
-
-  code {
-    font-family: 'SF Mono', 'Fira Code', monospace;
-    font-size: 12px;
-  }
-}
-
-.textarea {
   width: 100%;
-  padding: 14px 16px;
-  border: 1.5px solid $border-md;
-  border-radius: $r-md;
-  font-size: 14px;
-  font-family: 'SF Mono', 'Fira Code', monospace;
-  color: $text;
-  background: $card;
-  resize: vertical;
-  outline: none;
-  transition: border-color 0.2s;
+  max-width: 760px;
+  margin: 0 auto;
   box-sizing: border-box;
 
-  &:focus { border-color: $teal; }
-}
+  &__head { display: flex; align-items: flex-start; gap: 12px; }
+  &__head-text { min-width: 0; }
+  &__title { margin: 2px 0 4px; font-size: var(--fs-h1); font-weight: 800; color: var(--c-navy-900); }
+  &__sub { margin: 0; font-size: 14px; color: var(--c-muted); }
 
-.actions-row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+  &__step { display: flex; flex-direction: column; gap: 14px; }
 
-.btn-parse, .btn-file {
-  padding: 12px 24px;
-  border: none;
-  border-radius: $r-md;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  transition: opacity 0.2s;
+  &__card { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
 
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-}
+  &__label { margin: 0; font-size: 13px; font-weight: 700; color: var(--c-navy-900); }
 
-.btn-parse {
-  background: $teal;
-  color: white;
-}
+  &__format { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+  &__fmt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--r-pill);
+    background: rgba(35, 73, 112, 0.06);
+    font-size: 13px;
+    color: var(--c-ink-2);
 
-.btn-file {
-  background: $accent-soft;
-  color: $accent;
-  border: 1.5px dashed $accent;
-}
+    b { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 14px; color: var(--c-navy-900); }
+    &--ok { background: var(--c-teal-tint); color: var(--c-teal-600); b { color: var(--c-teal-600); } }
+  }
 
-/* ── Preview Step ── */
-.preview-step {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
+  &__textarea {
+    min-height: 260px;
+    padding: 14px 16px;
+    border-radius: var(--r-sm);
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+  }
 
-.stats-bar {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  background: $card;
-  border-radius: $r-md;
-  border: 1px solid $border;
-  box-shadow: $shadow-sm;
-}
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 
-.stat {
-  font-size: 13px;
-  font-weight: 600;
-  color: $muted;
+    .ui-btn { flex: 1 1 200px; }
+    svg { font-size: 18px; }
+  }
 
-  &--ok { color: $green; }
-  &--err { color: $red; }
-}
+  &__note { margin: -4px 0 0; font-size: 12px; color: var(--c-muted); }
 
-.questions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+  &__alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    font-size: 14px;
+    font-weight: 600;
 
-.q-card {
-  padding: 16px;
-  background: $card;
-  border-radius: $r-lg;
-  border: 1px solid $border;
-  box-shadow: $shadow-sm;
+    svg { font-size: 18px; flex-shrink: 0; }
+    &--error { background: var(--c-danger-tint); color: var(--c-danger); }
+    &--ok { background: var(--c-success-tint); color: var(--c-success); }
+  }
 
-  &--error {
-    border-color: rgba(239, 68, 68, 0.3);
-    background: $red-soft;
+  &__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  &__ok { color: var(--c-teal-600); }
+  &__bad { color: var(--c-danger); }
+
+  &__list { display: flex; flex-direction: column; gap: 10px; }
+
+  &__q {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+
+    &--error { box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.35), var(--shadow-card); }
+  }
+
+  &__q-head { display: flex; align-items: center; gap: 8px; }
+  &__q-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--grad-primary);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  &__q-actions { display: flex; gap: 2px; margin-left: auto; }
+  &__q-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-ink-2);
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover { background: rgba(35, 73, 112, 0.08); color: var(--c-navy-900); }
+    &--del:hover { background: var(--c-danger-tint); color: var(--c-danger); }
+  }
+
+  &__q-text { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--c-ink); }
+
+  &__opts { display: flex; flex-direction: column; gap: 4px; }
+  &__opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 6px 6px;
+    border-radius: var(--r-xs);
+    font-size: 14px;
+    color: var(--c-ink-2);
+
+    &.correct { background: rgba(225, 241, 241, 0.92); color: var(--c-teal-600); font-weight: 600; }
+  }
+  &__opt-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--c-line-2);
+    font-size: 14px;
+
+    .correct & { background: var(--c-correct); color: #FFFFFF; box-shadow: none; }
+  }
+
+  &__q-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-danger);
+
+    svg { font-size: 16px; flex-shrink: 0; }
   }
 }
 
-.q-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.q-number {
-  font-size: 12px;
-  font-weight: 700;
-  color: $teal;
-  background: $teal-soft;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.q-type {
-  font-size: 11px;
-  color: $muted;
-  background: rgba(0,0,0,0.04);
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.q-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 4px;
-}
-
-.q-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 14px;
-  padding: 4px;
-  border-radius: 6px;
-  transition: background 0.15s;
-
-  &:hover { background: rgba(0,0,0,0.05); }
-  &--del:hover { background: $red-soft; }
-}
-
-.q-text {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: $text;
-  line-height: 1.5;
-}
-
-.q-options {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.q-opt {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
-  color: $text-2;
-  padding: 4px 8px;
-  border-radius: 6px;
-
-  &--correct {
-    background: $green-soft;
-    color: $green;
-    font-weight: 500;
-  }
-}
-
-.q-opt-marker {
-  font-weight: 700;
-  flex-shrink: 0;
-  width: 14px;
-}
-
-.q-error {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: $red;
-  font-weight: 500;
-}
-
-.error {
-  color: $red;
-  font-size: 13px;
-  margin: 0;
-}
-
-.success {
-  color: $green;
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0;
+@media (max-width: 480px) {
+  .imp__stats { gap: 6px; }
 }
 </style>

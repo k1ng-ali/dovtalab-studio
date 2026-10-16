@@ -1,8 +1,12 @@
 <script setup lang="ts">
+// Создание теста: название, описание, лимит времени. Вопросы добавляются уже на странице теста.
 import { reactive, ref } from "vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuizOut } from "@/features/quiz/types.ts"
 import { useRouter } from "vue-router"
+import BackIcon from "@iconify-vue/solar/alt-arrow-left-linear"
+import TimerIcon from "@iconify-vue/solar/stopwatch-linear"
+import AddIcon from "@iconify-vue/solar/add-circle-linear"
 import {useMessage} from "@/shared/alerts/useMessage.ts";
 const messageStore = useMessage();
 
@@ -58,62 +62,54 @@ const presets = [
 </script>
 
 <template>
-  <div class="page">
+  <div class="cq">
 
-    <!-- ── Шапка ── -->
-    <div class="page__header">
-      <button class="page__back" type="button" @click="router.back()">
-        ‹
-      </button>
-      <h1 class="page__title">Новая викторина</h1>
+    <div class="cq__head">
+      <button class="ui-icon-btn" type="button" title="Назад" @click="router.back()"><BackIcon /></button>
+      <div>
+        <h1 class="cq__title">Новый тест</h1>
+        <p class="cq__sub">Название и описание увидят ученики. Вопросы добавите на следующем шаге.</p>
+      </div>
     </div>
 
-    <!-- ── Форма ── -->
-    <div class="form">
+    <form class="ui-card cq__form" @submit.prevent="submit">
 
-      <!-- Название -->
-      <div class="form__field" :class="{ 'form__field--filled': form.title.trim() }">
-        <label class="form__label">Название <span class="form__req">*</span></label>
+      <label class="cq__field">
+        <span class="cq__label">Название <span class="cq__req">*</span></span>
         <input
-            class="form__input"
+            class="ui-input cq__input"
             v-model="form.title"
             type="text"
             placeholder="Например: История России XIX века"
             :disabled="loading"
             maxlength="120"
         />
-        <span class="form__counter">{{ form.title.length }}/120</span>
-      </div>
+        <span class="cq__counter">{{ form.title.length }}/120</span>
+      </label>
 
-      <!-- Описание -->
-      <div class="form__field" :class="{ 'form__field--filled': form.description.trim() }">
-        <label class="form__label">Описание <span class="form__req">*</span></label>
+      <label class="cq__field">
+        <span class="cq__label">Описание <span class="cq__req">*</span></span>
         <textarea
-            class="form__textarea"
+            class="ui-input cq__textarea"
             v-model="form.description"
             rows="4"
-            placeholder="Кратко опишите тему и цель викторины…"
+            placeholder="Кратко опишите тему и цель теста"
             :disabled="loading"
             maxlength="500"
         />
-        <span class="form__counter">{{ form.description.length }}/500</span>
-      </div>
+        <span class="cq__counter">{{ form.description.length }}/500</span>
+      </label>
 
-      <!-- Лимит времени -->
-      <div class="form__field">
-        <label class="form__label">
-          Лимит времени
-          <span class="form__optional">необязательно</span>
-        </label>
+      <div class="cq__field">
+        <span class="cq__label"><TimerIcon /> Лимит времени <span class="cq__optional">необязательно</span></span>
 
-        <!-- Пресеты -->
-        <div class="form__presets">
+        <div class="cq__presets">
           <button
               v-for="preset in presets"
               :key="preset.value"
               type="button"
-              class="form__preset"
-              :class="{ 'form__preset--active': form.time_limit === preset.value }"
+              class="cq__preset"
+              :class="{ active: form.time_limit === preset.value }"
               :disabled="loading"
               @click="form.time_limit = form.time_limit === preset.value ? 0 : preset.value"
           >
@@ -121,10 +117,9 @@ const presets = [
           </button>
         </div>
 
-        <!-- Ручной ввод -->
-        <div class="form__time-row">
+        <div class="cq__time-row">
           <input
-              class="form__input form__input--time"
+              class="ui-input cq__time"
               v-model.number="form.time_limit"
               type="number"
               min="0"
@@ -132,284 +127,110 @@ const presets = [
               placeholder="0"
               :disabled="loading"
           />
-          <span class="form__time-unit">сек</span>
-          <span class="form__time-hint" v-if="form.time_limit > 0">
-            = {{ formatTime(form.time_limit) }}
-          </span>
-          <span class="form__time-hint form__time-hint--muted" v-else>
-            без ограничений
-          </span>
+          <span class="cq__muted">сек</span>
+          <span class="cq__hint" v-if="form.time_limit > 0">= {{ formatTime(form.time_limit) }}</span>
+          <span class="cq__muted" v-else>без ограничений</span>
         </div>
       </div>
 
-      <!-- Ошибка -->
-      <p class="form__error" v-if="error">{{ error }}</p>
+      <p class="cq__error" v-if="error">{{ error }}</p>
 
-      <!-- Кнопка -->
-      <button
-          class="form__submit"
-          :class="{ 'form__submit--active': isValid() && !loading }"
-          type="button"
-          :disabled="!isValid() || loading"
-          @click="submit"
-      >
-        <span v-if="loading" class="form__spinner" />
-        <span>{{ loading ? "Создание…" : "Создать викторину" }}</span>
+      <button class="ui-btn ui-btn--primary ui-btn--block" type="submit" :disabled="!isValid() || loading">
+        <span v-if="loading" class="cq__spinner" />
+        <AddIcon v-else />
+        <span>{{ loading ? "Создание…" : "Создать тест" }}</span>
       </button>
 
-    </div>
+    </form>
   </div>
 </template>
 
 <style scoped lang="scss">
-$bg:        rgba(23, 46, 74, 0.04);
-$card:      var(--glass-bg-strong);
-$text:      var(--c-ink);
-$muted:     var(--c-muted);
-$border:    var(--c-line);
-$accent:    var(--c-navy-900);
-$teal:      var(--c-teal-600);
-$teal-soft: rgba(78, 190, 194, 0.14);
-$red:       var(--c-danger);
-$radius:    16px;
-$radius-sm: 10px;
-
-// ── Страница ──────────────────────────────────────────────────────────────────
-.page {
+.cq {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
-  padding: 20px 16px 100px;
   box-sizing: border-box;
 
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+  &__head { display: flex; align-items: flex-start; gap: 12px; }
+  &__title { margin: 2px 0 4px; font-size: var(--fs-h1); font-weight: 800; color: var(--c-navy-900); }
+  &__sub { margin: 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
 
-  &__back {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 1.5px solid $border;
-    background: $card;
-    color: $text;
-    font-size: 22px;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.15s, border-color 0.15s;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-    line-height: 1;
-    padding: 0 0 2px 0;
+  &__form { display: flex; flex-direction: column; gap: 18px; padding: 20px 18px; }
 
-    &:hover { border-color: $teal; background: $teal-soft; }
-    &:active { transform: scale(0.94); }
-  }
-
-  &__title {
-    font-size: 20px;
-    font-weight: 700;
-    color: $text;
-    margin: 0;
-  }
-}
-
-// ── Форма ─────────────────────────────────────────────────────────────────────
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  background: $card;
-  border-radius: $radius;
-  padding: 20px 18px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    position: relative;
-  }
+  &__field { position: relative; display: flex; flex-direction: column; gap: 8px; }
 
   &__label {
-    font-size: 13px;
-    font-weight: 600;
-    color: $accent;
     display: flex;
     align-items: center;
     gap: 6px;
-  }
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-navy-900);
 
-  &__req {
-    color: $red;
-    font-size: 14px;
+    svg { font-size: 16px; color: var(--c-teal-600); }
   }
+  &__req { color: var(--c-danger); }
+  &__optional { font-size: 12px; font-weight: 500; color: var(--c-muted); }
 
-  &__optional {
-    font-size: 11px;
-    font-weight: 400;
-    color: $muted;
-  }
-
-  &__input,
-  &__textarea {
-    width: 100%;
-    background: $bg;
-    border: 1.5px solid $border;
-    border-radius: $radius-sm;
-    color: $text;
-    font-size: 15px;
-    padding: 12px 14px;
-    outline: none;
-    box-sizing: border-box;
-    font-family: inherit;
-    transition: border-color 0.15s, box-shadow 0.15s;
-
-    &::placeholder { color: rgba(0,0,0,0.25); }
-    &:focus {
-      border-color: $teal;
-      box-shadow: 0 0 0 3px rgba(78, 190, 194, 0.12);
-    }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
-  }
-
-  &__textarea {
-    resize: vertical;
-    min-height: 100px;
-    line-height: 1.6;
-  }
-
-  &__input--time {
-    width: 100px;
-    flex-shrink: 0;
-  }
+  &__input { padding-right: 64px; }
+  &__textarea { min-height: 110px; resize: vertical; line-height: 1.5; padding-top: 12px; padding-bottom: 24px; }
 
   &__counter {
     position: absolute;
-    right: 12px;
-    bottom: 10px;
+    right: 14px;
+    bottom: 8px;
     font-size: 11px;
-    color: rgba(0,0,0,0.2);
+    color: var(--c-muted-2);
     pointer-events: none;
   }
+  &__input + &__counter { bottom: 15px; }
 
-  // ── Пресеты ──
-  &__presets {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
+  &__presets { display: flex; flex-wrap: wrap; gap: 8px; }
   &__preset {
-    padding: 6px 14px;
-    border-radius: 30px;
-    border: 1.5px solid $border;
-    background: $bg;
-    color: $muted;
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: rgba(23, 46, 74, 0.05);
+    color: var(--c-ink-2);
+    font-family: inherit;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
-    font-family: inherit;
 
-    &:hover:not(:disabled) {
-      border-color: $teal;
-      color: $accent;
-      background: $teal-soft;
-    }
-
-    &--active {
-      border-color: $teal;
-      background: $teal-soft;
-      color: $accent;
-      font-weight: 700;
-    }
-
+    &.active { background: var(--c-teal-tint); color: var(--c-teal-600); box-shadow: inset 0 0 0 1.5px var(--c-teal-600); }
+    &:active:not(:disabled) { transform: scale(0.96); }
     &:disabled { opacity: 0.45; cursor: not-allowed; }
   }
 
-  // ── Строка времени ──
-  &__time-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  &__time-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  &__time { width: 110px; flex-shrink: 0; }
+  &__muted { font-size: 13px; color: var(--c-muted); }
+  &__hint { font-size: 13px; font-weight: 700; color: var(--c-teal-600); }
 
-  &__time-unit {
-    font-size: 13px;
-    color: $muted;
-    flex-shrink: 0;
-  }
-
-  &__time-hint {
-    font-size: 13px;
-    color: $accent;
-    font-weight: 500;
-
-    &--muted { color: $muted; font-weight: 400; }
-  }
-
-  // ── Ошибка ──
   &__error {
-    color: $red;
-    font-size: 13px;
     margin: 0;
     padding: 10px 14px;
-    background: rgba(239, 68, 68, 0.06);
-    border-radius: $radius-sm;
-    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: var(--r-md);
+    background: var(--c-danger-tint);
+    color: var(--c-danger);
+    font-size: 13px;
+    font-weight: 600;
   }
 
-  // ── Кнопка submit ──
-  &__submit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    height: 50px;
-    border-radius: $radius-sm;
-    border: none;
-    background: rgba(0,0,0,0.07);
-    color: rgba(0,0,0,0.3);
-    font-size: 15px;
-    font-weight: 700;
-    font-family: inherit;
-    cursor: not-allowed;
-    transition: all 0.2s;
-    margin-top: 4px;
-
-    &--active {
-      background: linear-gradient(135deg, $teal 0%, $accent 100%);
-      color: #fff;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(78, 190, 194, 0.35);
-
-      &:hover  { opacity: 0.92; }
-      &:active { transform: scale(0.98); }
-    }
-  }
-
-  // ── Спиннер ──
   &__spinner {
     width: 18px;
     height: 18px;
-    border: 2px solid rgba(255,255,255,0.35);
-    border-top-color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
     border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    flex-shrink: 0;
+    animation: cq-spin 0.7s linear infinite;
   }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes cq-spin { to { transform: rotate(360deg); } }
 </style>

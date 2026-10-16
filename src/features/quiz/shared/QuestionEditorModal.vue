@@ -1,6 +1,8 @@
 <script setup lang="ts">
+// Лист редактора вопроса: снизу на телефоне, диалог по центру на десктопе.
 import { computed, onMounted, onUnmounted, watch } from "vue"
 import type { QuestionIn } from "@/features/quiz/types.ts"
+import CloseIcon from "@iconify-vue/solar/close-circle-linear"
 import QuestionEditor from "./QuestionEditor.vue"
 
 const props = defineProps<{
@@ -22,6 +24,8 @@ const editorKey = computed(() =>
     props.question ? `edit-${props.question.id}` : `new-ctx-${props.context_id ?? "free"}`
 )
 
+const title = computed(() => props.question ? "Редактировать вопрос" : "Новый вопрос")
+
 // Блокируем прокрутку body когда модалка открыта
 watch(() => props.show, (open) => {
   document.body.style.overflow = open ? "hidden" : ""
@@ -41,35 +45,17 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <Transition name="qem-backdrop">
-      <div
-          v-if="show"
-          class="qem__overlay"
-          @click.self="emit('cancelled')"
-      >
+      <div v-if="show" class="qem__overlay" @click.self="emit('cancelled')">
         <Transition name="qem-panel" appear>
-          <div
-              v-if="show"
-              class="qem__panel"
-              role="dialog"
-              aria-modal="true"
-              :aria-label="question ? 'Редактировать вопрос' : 'Новый вопрос'"
-          >
-            <!-- Drag handle (mobile only) -->
+          <div v-if="show" class="qem__panel" role="dialog" aria-modal="true" :aria-label="title">
             <div class="qem__handle" aria-hidden="true" />
+            <div class="qem__head">
+              <h3 class="qem__title">{{ title }}</h3>
+              <button class="ui-icon-btn qem__close" type="button" aria-label="Закрыть" @click="emit('cancelled')">
+                <CloseIcon />
+              </button>
+            </div>
 
-            <!-- Close button -->
-            <button
-                class="qem__close"
-                type="button"
-                @click="emit('cancelled')"
-                aria-label="Закрыть"
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
-
-            <!-- Scrollable content -->
             <div class="qem__body">
               <QuestionEditor
                   :key="editorKey"
@@ -90,168 +76,82 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="scss">
-@use "@/shared/styles/tokens" as *;
-
-// ── Overlay ──────────────────────────────────────────────────────────────────
-
 .qem__overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: flex;
-  align-items: flex-end;        // mobile: align bottom
+  align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  padding: 0 8px calc(var(--sab) + 8px);
+  box-sizing: border-box;
+  background: rgba(15, 27, 45, 0.38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 
-  @media (min-width: 641px) {
-    align-items: center;        // desktop: center
-  }
+  @media (min-width: 641px) { align-items: center; padding: 24px; }
 }
-
-// ── Panel ─────────────────────────────────────────────────────────────────────
 
 .qem__panel {
   position: relative;
-  width: 100%;
-  background: $bg;
   display: flex;
   flex-direction: column;
-
-  // ── Mobile: bottom sheet ──
+  width: 100%;
   max-height: 92dvh;
-  border-radius: 24px 24px 0 0;
-  padding-top: 20px;
-  padding-bottom: 20px;
+  padding-top: 8px;
+  border-radius: var(--r-xl);
+  background: rgba(250, 252, 253, 0.96);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
 
   @media (min-width: 641px) {
-    // ── Desktop: modal ──
-    max-width: 620px;
+    max-width: 640px;
     max-height: 88vh;
-    border-radius: 20px;
-    padding-top: 20px;
-    padding-right: 2px;
+    padding-top: 18px;
   }
 }
-
-// ── Drag handle (mobile only) ─────────────────────────────────────────────────
 
 .qem__handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.12);
-  margin: 0 auto 12px;
   flex-shrink: 0;
+  width: 40px;
+  height: 4px;
+  margin: 2px auto 10px;
+  border-radius: 2px;
+  background: rgba(23, 46, 74, 0.18);
 
-  @media (min-width: 641px) {
-    display: none;
-  }
+  @media (min-width: 641px) { display: none; }
 }
 
-// ── Close button ──────────────────────────────────────────────────────────────
-
-.qem__close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1.5px solid $border-md;
-  background: $bg-subtle;
-  color: $muted;
+.qem__head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-  z-index: 1;
-  flex-shrink: 0;
-
-  &:hover {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.35);
-    color: var(--c-danger);
-  }
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 12px;
 }
 
-// ── Scrollable body ───────────────────────────────────────────────────────────
+.qem__title { margin: 0; font-size: 19px; font-weight: 800; color: var(--c-navy-900); }
+.qem__close { width: 36px; height: 36px; font-size: 20px; }
 
 .qem__body {
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 20px 28px;
-  flex: 1;
-
-  // iOS momentum scroll
+  padding: 4px 20px 16px;
   -webkit-overflow-scrolling: touch;
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  // Custom scrollbar (desktop)
-  @media (min-width: 641px) {
-    padding: 12px 24px 28px;
-
-    &::-webkit-scrollbar {
-      display: unset;
-      width: 4px;
-    }
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    &::-webkit-scrollbar-thumb {
-      background: $border-md;
-      border-radius: 2px;
-    }
-  }
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--c-line-2); border-radius: 2px; }
 }
 
-// ── Transitions: backdrop ─────────────────────────────────────────────────────
+// ── Transitions ──────────────────────────────────────────────────────────────
+.qem-backdrop-enter-active, .qem-backdrop-leave-active { transition: opacity 0.25s ease; }
+.qem-backdrop-enter-from, .qem-backdrop-leave-to { opacity: 0; }
 
-.qem-backdrop-enter-active,
-.qem-backdrop-leave-active {
-  transition: opacity 0.25s ease;
-}
-
-.qem-backdrop-enter-from,
-.qem-backdrop-leave-to {
-  opacity: 0;
-}
-
-// ── Transitions: panel — mobile (slide up) ────────────────────────────────────
-
-.qem-panel-enter-active {
-  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.qem-panel-leave-active {
-  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1);
-}
-.qem-panel-enter-from,
-.qem-panel-leave-to {
-  transform: translateY(100%);
-}
-
-// ── Transitions: panel — desktop (scale + fade) ───────────────────────────────
-
-@media (min-width: 641px) {
-  .qem-panel-enter-active {
-    transition:
-        opacity 0.22s ease,
-        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .qem-panel-leave-active {
-    transition:
-        opacity 0.18s ease,
-        transform 0.18s ease;
-  }
-  .qem-panel-enter-from,
-  .qem-panel-leave-to {
-    opacity: 0;
-    transform: scale(0.94) translateY(8px);
-  }
-}
+.qem-panel-enter-active { transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease; }
+.qem-panel-leave-active { transition: transform 0.22s ease, opacity 0.18s ease; }
+.qem-panel-enter-from, .qem-panel-leave-to { transform: translateY(48px); opacity: 0; }
 </style>

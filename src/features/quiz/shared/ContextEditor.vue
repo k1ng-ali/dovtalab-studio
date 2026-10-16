@@ -2,6 +2,7 @@
 import { ref, reactive } from "vue"
 import { useMyQuiz } from "@/features/quiz/myQuiz/store.ts";
 import type { ContextIn } from "@/features/quiz/types.ts"
+import DocIcon from "@iconify-vue/solar/document-text-linear"
 
 const props = defineProps<{
   quiz_id: number
@@ -61,13 +62,19 @@ async function submit() {
 </script>
 
 <template>
-  <div class="ce">
-    <p class="ce__heading">{{ isEdit ? "Редактировать контекст" : "Новый контекст" }}</p>
+  <form class="ce" @submit.prevent="submit">
+    <div class="ce__head">
+      <span class="ui-tile-icon ce__icon"><DocIcon /></span>
+      <div>
+        <p class="ce__title">{{ isEdit ? "Редактировать контекст" : "Новый контекст" }}</p>
+        <p class="ce__sub">Общий текст, который ученик видит перед группой вопросов</p>
+      </div>
+    </div>
 
     <label class="ce__field">
       <span class="ce__label">Название <span class="ce__req">*</span></span>
       <input
-          class="ce__input"
+          class="ui-input ce__input"
           v-model="form.title"
           type="text"
           placeholder="Например: Прочитайте текст и ответьте на вопросы"
@@ -78,18 +85,18 @@ async function submit() {
     <label class="ce__field">
       <span class="ce__label">Текст контекста <span class="ce__req">*</span></span>
       <textarea
-          class="ce__textarea"
+          class="ui-input ce__textarea"
           v-model="form.text"
           rows="5"
-          placeholder="Текст, который будет показан перед группой вопросов…"
+          placeholder="Текст, который будет показан перед группой вопросов"
           :disabled="loading"
       />
     </label>
 
     <label class="ce__field">
-      <span class="ce__label">Правило <span class="ce__optional">(необязательно)</span></span>
+      <span class="ce__label">Правило <span class="ce__optional">необязательно</span></span>
       <input
-          class="ce__input"
+          class="ui-input ce__input"
           v-model="form.rule"
           type="text"
           placeholder="Например: Выберите один правильный ответ"
@@ -101,28 +108,26 @@ async function submit() {
 
     <div class="ce__actions">
       <button
-          class="ce__btn ce__btn--cancel"
+          class="ui-btn ui-btn--secondary ui-btn--sm"
           type="button"
           @click="emit('cancelled')"
           :disabled="loading"
       >Отмена</button>
       <button
-          class="ce__btn ce__btn--save"
-          type="button"
-          @click="submit"
+          class="ui-btn ui-btn--primary ui-btn--sm"
+          type="submit"
           :disabled="loading || !form.title.trim() || !form.text.trim()"
       >{{ loading ? "Сохранение…" : (isEdit ? "Сохранить" : "Создать контекст") }}</button>
     </div>
-  </div>
+  </form>
 </template>
 
 <style scoped lang="scss">
-@use '@/shared/styles/_tokens' as *;
-
 .ce {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 14px 12px 12px;
   animation: ce-in 0.18s ease;
 
   @keyframes ce-in {
@@ -130,84 +135,37 @@ async function submit() {
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  &__heading {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: $ctx;
-    margin: 0;
-  }
+  &__head { display: flex; align-items: center; gap: 12px; }
+  &__icon { width: 40px; height: 40px; font-size: 20px; background: var(--c-teal-tint); color: var(--c-teal-600); }
+  &__title { margin: 0; font-size: 16px; font-weight: 800; color: var(--c-navy-900); }
+  &__sub { margin: 2px 0 0; font-size: 13px; color: var(--c-muted); }
 
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+  &__field { display: flex; flex-direction: column; gap: 6px; }
+  &__label { font-size: 13px; font-weight: 700; color: var(--c-navy-900); }
+  &__req { color: var(--c-danger); }
+  &__optional { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--c-muted); }
 
-  &__label {
-    font-size: 12px;
-    color: $muted;
-  }
-
-  &__req { color: $red; }
-  &__optional { opacity: 0.6; }
-
-  &__input,
+  &__input { min-height: 42px; border-radius: var(--r-xs); padding: 0 14px; font-size: 14px; }
   &__textarea {
-    background: $bg;
-    border: 1.5px solid $border;
-    border-radius: $r-sm;
-    color: $text;
+    min-height: 120px;
+    padding: 12px 14px;
+    border-radius: var(--r-sm);
     font-size: 14px;
-    padding: 9px 12px;
-    outline: none;
-    transition: border-color 0.15s;
+    line-height: 1.55;
     resize: vertical;
-    font-family: inherit;
-    width: 100%;
-    box-sizing: border-box;
-
-    &:focus { border-color: $ctx; }
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
-    &::placeholder { color: rgba(0, 0, 0, 0.25); }
   }
+  &__input:disabled, &__textarea:disabled { opacity: 0.55; cursor: not-allowed; }
 
   &__error {
-    color: $red;
-    font-size: 13px;
     margin: 0;
-  }
-
-  &__actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 2px;
-  }
-
-  &__btn {
-    padding: 8px 20px;
-    border-radius: $r-sm;
-    border: none;
+    padding: 10px 14px;
+    border-radius: var(--r-xs);
+    background: var(--c-danger-tint);
+    color: var(--c-danger);
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s, opacity 0.15s;
-
-    &--cancel {
-      background: rgba(0, 0, 0, 0.04);
-      color: $muted;
-      border: 1.5px solid $border;
-      &:hover:not(:disabled) { color: $text; background: rgba(0, 0, 0, 0.06); }
-    }
-
-    &--save {
-      background: $ctx;
-      color: #fff;
-      &:hover:not(:disabled) { opacity: 0.88; }
-      &:disabled { opacity: 0.4; cursor: not-allowed; }
-    }
   }
+
+  &__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 }
 </style>

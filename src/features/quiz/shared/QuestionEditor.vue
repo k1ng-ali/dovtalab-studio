@@ -10,6 +10,19 @@ import type {
   InputAnswer,
 } from "@/features/quiz/types.ts"
 import { useDropZone } from "@vueuse/core"
+import AddIcon from "@iconify-vue/solar/add-circle-linear"
+import CloseIcon from "@iconify-vue/solar/close-circle-linear"
+import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
+import CheckIcon from "@iconify-vue/solar/check-read-linear"
+import ImageIcon from "@iconify-vue/solar/gallery-add-linear"
+import ArrowIcon from "@iconify-vue/solar/arrow-right-linear"
+
+const TYPE_LABELS: Record<QuestionType, string> = {
+  single_choice: "Один ответ",
+  multiple_choice: "Несколько",
+  matching: "Соответствие",
+  input: "Ввод",
+}
 
 // ─── Image upload ─────────────────────────────────────────────────────────────
 
@@ -197,6 +210,18 @@ watch(questionType, () => { error.value = "" })
 function addOption() {
   choiceOptions.push({ id: nextOptionId++, text: "", explanation: "" })
 }
+function toggleCorrect(id: number) {
+  if (questionType.value === "single_choice") {
+    singleCorrect.value = id
+    return
+  }
+  multipleCorrect.value = multipleCorrect.value.includes(id)
+      ? multipleCorrect.value.filter(x => x !== id)
+      : [...multipleCorrect.value, id]
+}
+function isCorrect(id: number) {
+  return questionType.value === "single_choice" ? singleCorrect.value === id : multipleCorrect.value.includes(id)
+}
 function removeOption(idx: number) {
   if (choiceOptions.length <= 2) return
   const removed = choiceOptions.splice(idx, 1)[0]
@@ -381,44 +406,39 @@ async function submit() {
 
 <template>
   <div class="qe">
-    <h3 class="qe__title">
-      {{ isEditMode ? 'Редактировать вопрос' : 'Новый вопрос' }}
-    </h3>
 
     <!-- Тип — в режиме редактирования заблокирован -->
-    <div class="qe__tabs">
+    <div class="qe__types">
       <button
           v-for="t in (['single_choice', 'multiple_choice', 'matching', 'input'] as QuestionType[])"
           :key="t"
-          class="qe__tab"
-          :class="{ active: questionType === t, disabled: isEditMode && questionType !== t }"
-          :disabled="isEditMode"
+          class="qe__type"
+          :class="{ active: questionType === t }"
+          :disabled="isEditMode && questionType !== t"
           @click="!isEditMode && (questionType = t)"
           type="button"
           :title="isEditMode && questionType !== t ? 'Нельзя изменить тип вопроса' : ''"
       >
-        {{ { single_choice: 'Один ответ', multiple_choice: 'Несколько', matching: 'Соответствие', input: 'Ввод' }[t] }}
+        {{ TYPE_LABELS[t] }}
       </button>
     </div>
 
     <!-- Текст -->
     <label class="qe__field">
-      <span>Текст вопроса</span>
-      <textarea class="qe__textarea" v-model="questionText" rows="3" placeholder="Введите вопрос…" />
+      <span class="qe__label">Текст вопроса</span>
+      <textarea class="ui-input qe__textarea" v-model="questionText" rows="3" placeholder="Введите вопрос" />
     </label>
 
     <!-- ─── ИЗОБРАЖЕНИЕ ─── -->
     <div class="qe__field">
-      <span>Изображение (необязательно)</span>
+      <span class="qe__label">Изображение <span class="qe__optional">необязательно</span></span>
 
-      <!-- Превью после выбора -->
       <div v-if="imagePreview" class="qe__img-preview">
         <img :src="imagePreview" alt="Превью" />
-        <button class="qe__img-remove" type="button" @click="removeImage" title="Удалить изображение">✕</button>
+        <button class="qe__img-remove" type="button" @click="removeImage" title="Удалить изображение"><TrashIcon /></button>
         <span class="qe__img-name" v-if="selectedFile">{{ selectedFile.name }}</span>
       </div>
 
-      <!-- Зона дропа (скрыта когда уже есть превью) -->
       <div
           v-else
           ref="imageDropRef"
@@ -426,15 +446,13 @@ async function submit() {
           :class="{ 'qe__dropzone--over': isOverDropZone }"
           @click="fileInputRef?.click()"
       >
-        <div class="qe__dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
+        <span class="qe__dropzone-icon"><ImageIcon /></span>
         <p class="qe__dropzone-text">
-          Перетащите изображение сюда<br/>
-          <span>или нажмите для выбора файла</span>
+          Перетащите изображение или <span>выберите файл</span>
         </p>
-        <p class="qe__dropzone-hint">JPG, PNG, WebP, GIF · до {{ 5 }} МБ</p>
+        <p class="qe__dropzone-hint">JPG, PNG, WebP, GIF · до {{ MAX_SIZE_MB }} МБ</p>
       </div>
 
-      <!-- Скрытый input[file] -->
       <input
           ref="fileInputRef"
           type="file"
@@ -443,600 +461,531 @@ async function submit() {
           @change="onFileInputChange"
       />
 
-      <p class="qe__img-error" v-if="imageUploadError">{{ imageUploadError }}</p>
+      <p class="qe__error" v-if="imageUploadError">{{ imageUploadError }}</p>
     </div>
 
     <!-- ─── SINGLE / MULTIPLE CHOICE ─── -->
     <template v-if="questionType === 'single_choice' || questionType === 'multiple_choice'">
-      <div class="qe__section-title">Варианты ответов</div>
+      <div class="qe__section">
+        <span class="qe__label">Варианты ответов</span>
+        <span class="qe__hint">Отметьте {{ questionType === 'single_choice' ? 'правильный вариант' : 'все правильные варианты' }}</span>
+      </div>
 
       <div class="qe__options">
-        <div v-for="(option, idx) in choiceOptions" :key="option.id" class="qe__option">
-          <div class="qe__option-mark">
-            <input
-                v-if="questionType === 'single_choice'"
-                type="radio" :value="option.id" v-model="singleCorrect"
-                title="Правильный ответ"
-            />
-            <input
-                v-else
-                type="checkbox" :value="option.id" v-model="multipleCorrect"
-                title="Правильный ответ"
-            />
-          </div>
+        <div
+            v-for="(option, idx) in choiceOptions"
+            :key="option.id"
+            class="qe__option"
+            :class="{ correct: isCorrect(option.id) }"
+        >
+          <button
+              class="qe__mark"
+              :class="{ 'qe__mark--box': questionType === 'multiple_choice' }"
+              type="button"
+              :title="isCorrect(option.id) ? 'Правильный ответ' : 'Отметить как правильный'"
+              :aria-pressed="isCorrect(option.id)"
+              @click="toggleCorrect(option.id)"
+          >
+            <CheckIcon v-if="isCorrect(option.id)" />
+            <span v-else>{{ String.fromCharCode(65 + idx) }}</span>
+          </button>
           <div class="qe__option-fields">
-            <input class="qe__input" type="text" v-model="option.text" :placeholder="`Вариант ${idx + 1}`" />
-            <input class="qe__input qe__input--small" type="text" v-model="option.explanation" placeholder="Пояснение (необязательно)" />
+            <input class="ui-input qe__input" type="text" v-model="option.text" :placeholder="`Вариант ${idx + 1}`" />
+            <input class="ui-input qe__input qe__input--sm" type="text" v-model="option.explanation" placeholder="Пояснение (необязательно)" />
           </div>
-          <button class="qe__btn-remove" type="button" @click="removeOption(idx)">✕</button>
+          <button
+              class="qe__remove"
+              type="button"
+              title="Удалить вариант"
+              :disabled="choiceOptions.length <= 2"
+              @click="removeOption(idx)"
+          ><TrashIcon /></button>
         </div>
       </div>
 
-      <button class="qe__btn-add" type="button" @click="addOption">+ Добавить вариант</button>
+      <button class="qe__add" type="button" @click="addOption"><AddIcon /> Добавить вариант</button>
 
-      <div class="qe__row">
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="shuffleChoice" /> Перемешивать варианты
+      <div class="qe__settings">
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="shuffleChoice" />
+          <span>Перемешивать варианты</span>
+          <span class="ui-switch" :class="{ on: shuffleChoice }" />
         </label>
-      </div>
-
-      <div v-if="questionType === 'multiple_choice'" class="qe__row qe__row--gap">
-        <label class="qe__field qe__field--inline">
-          <span>Мин. выборов</span>
-          <input class="qe__input qe__input--xs" type="number" v-model.number="minChoices" min="1" />
-        </label>
-        <label class="qe__field qe__field--inline">
-          <span>Макс. выборов</span>
-          <input class="qe__input qe__input--xs" type="number" v-model.number="maxChoices" min="1" />
-        </label>
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="partialScoring" /> Частичный балл
-        </label>
+        <template v-if="questionType === 'multiple_choice'">
+          <label class="qe__toggle">
+            <input type="checkbox" v-model="partialScoring" />
+            <span>Частичный балл</span>
+            <span class="ui-switch" :class="{ on: partialScoring }" />
+          </label>
+          <div class="qe__nums">
+            <label class="qe__num">
+              <span>Мин. выборов</span>
+              <input class="ui-input qe__input--num" type="number" v-model.number="minChoices" min="1" />
+            </label>
+            <label class="qe__num">
+              <span>Макс. выборов</span>
+              <input class="ui-input qe__input--num" type="number" v-model.number="maxChoices" min="1" />
+            </label>
+          </div>
+        </template>
       </div>
     </template>
 
     <!-- ─── MATCHING ─── -->
     <template v-if="questionType === 'matching'">
-      <div class="qe__section-title">Соответствия</div>
-      <p class="qe__hint">Левый элемент → выбери соответствующий правый</p>
-
-      <div class="qe__match-header">
-        <span>Левая часть</span>
-        <span>Правая часть</span>
-        <span>Соответствие</span>
+      <div class="qe__section">
+        <span class="qe__label">Соответствия</span>
+        <span class="qe__hint">Для каждого левого элемента выберите правильную пару справа</span>
       </div>
 
-      <div v-for="(left, idx) in matchLeft" :key="left.id" class="qe__match-row">
-        <input class="qe__input" type="text" v-model="left.text" :placeholder="`Левый ${idx + 1}`" />
-        <span class="qe__match-arrow">→</span>
-        <input class="qe__input" type="text" v-model="matchRight[idx]!.text" :placeholder="`Правый ${idx + 1}`" />
-        <select
-            class="qe__select"
-            :value="pairs[left.id]"
-            @change="(e) => { pairs[left.id] = Number((e.target as HTMLSelectElement).value) }"
-        >
-          <option value="" disabled :selected="pairs[left.id] === undefined">Выбрать…</option>
-          <option v-for="right in matchRight" :key="right.id" :value="right.id">
-            {{ right.text || `Правый ${matchRight.indexOf(right) + 1}` }}
-          </option>
-        </select>
-        <button class="qe__btn-remove" type="button" @click="removeMatchRow(idx)">✕</button>
+      <div v-for="(left, idx) in matchLeft" :key="left.id" class="qe__match">
+        <div class="qe__match-pair">
+          <input class="ui-input qe__input" type="text" v-model="left.text" :placeholder="`Левый ${idx + 1}`" />
+          <ArrowIcon class="qe__match-arrow" />
+          <input class="ui-input qe__input" type="text" v-model="matchRight[idx]!.text" :placeholder="`Правый ${idx + 1}`" />
+        </div>
+        <div class="qe__match-foot">
+          <span class="qe__match-caption">Пара</span>
+          <select
+              class="ui-input qe__select"
+              :value="pairs[left.id]"
+              @change="(e) => { pairs[left.id] = Number((e.target as HTMLSelectElement).value) }"
+          >
+            <option value="" disabled :selected="pairs[left.id] === undefined">Выбрать…</option>
+            <option v-for="right in matchRight" :key="right.id" :value="right.id">
+              {{ right.text || `Правый ${matchRight.indexOf(right) + 1}` }}
+            </option>
+          </select>
+          <button
+              class="qe__remove"
+              type="button"
+              title="Удалить пару"
+              :disabled="matchLeft.length <= 2"
+              @click="removeMatchRow(idx)"
+          ><TrashIcon /></button>
+        </div>
       </div>
 
-      <button class="qe__btn-add" type="button" @click="addMatchRow">+ Добавить пару</button>
+      <button class="qe__add" type="button" @click="addMatchRow"><AddIcon /> Добавить пару</button>
 
-      <div class="qe__row qe__row--gap">
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="shuffleLeft" /> Перемешать левые
+      <div class="qe__settings">
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="shuffleLeft" />
+          <span>Перемешивать левые</span>
+          <span class="ui-switch" :class="{ on: shuffleLeft }" />
         </label>
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="shuffleRight" /> Перемешать правые
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="shuffleRight" />
+          <span>Перемешивать правые</span>
+          <span class="ui-switch" :class="{ on: shuffleRight }" />
         </label>
       </div>
     </template>
 
     <!-- ─── INPUT ─── -->
     <template v-if="questionType === 'input'">
-      <div class="qe__section-title">Правильные ответы</div>
+      <div class="qe__section">
+        <span class="qe__label">Правильные ответы</span>
+        <span class="qe__hint">Синонимы тоже засчитываются как верные</span>
+      </div>
 
-      <div v-for="(answer, aIdx) in inputAnswers" :key="aIdx" class="qe__answer-block">
+      <div v-for="(answer, aIdx) in inputAnswers" :key="aIdx" class="qe__answer">
         <div class="qe__answer-row">
-          <input class="qe__input" type="text" v-model="answer.value" placeholder="Правильный ответ" />
-          <button class="qe__btn-remove" type="button" @click="removeAnswer(aIdx)" v-if="inputAnswers.length > 1">✕</button>
+          <input class="ui-input qe__input" type="text" v-model="answer.value" placeholder="Правильный ответ" />
+          <button class="qe__remove" type="button" title="Удалить ответ" @click="removeAnswer(aIdx)" v-if="inputAnswers.length > 1"><TrashIcon /></button>
         </div>
         <div class="qe__aliases">
-          <div v-for="(_, aliasIdx) in answer.aliases" :key="aliasIdx" class="qe__alias-row">
-            <input class="qe__input qe__input--small" type="text" v-model="answer.aliases[aliasIdx]" placeholder="Синоним" />
-            <button class="qe__btn-remove qe__btn-remove--sm" type="button" @click="removeAlias(aIdx, aliasIdx)">✕</button>
+          <div v-for="(_, aliasIdx) in answer.aliases" :key="aliasIdx" class="qe__answer-row">
+            <input class="ui-input qe__input qe__input--sm" type="text" v-model="answer.aliases[aliasIdx]" placeholder="Синоним" />
+            <button class="qe__remove" type="button" title="Удалить синоним" @click="removeAlias(aIdx, aliasIdx)"><CloseIcon /></button>
           </div>
-          <button class="qe__btn-alias" type="button" @click="addAlias(aIdx)">+ Синоним</button>
+          <button class="ui-btn ui-btn--ghost ui-btn--sm qe__alias-add" type="button" @click="addAlias(aIdx)"><AddIcon /> Синоним</button>
         </div>
       </div>
 
-      <button class="qe__btn-add" type="button" @click="addAnswer">+ Добавить ответ</button>
+      <button class="qe__add" type="button" @click="addAnswer"><AddIcon /> Добавить ответ</button>
 
-      <div class="qe__row qe__row--gap">
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="caseSensitive" /> Учитывать регистр
+      <div class="qe__settings">
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="caseSensitive" />
+          <span>Учитывать регистр</span>
+          <span class="ui-switch" :class="{ on: caseSensitive }" />
         </label>
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="trimSpaces" /> Убирать пробелы
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="trimSpaces" />
+          <span>Убирать пробелы по краям</span>
+          <span class="ui-switch" :class="{ on: trimSpaces }" />
         </label>
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="normalizeSpace" /> Нормализовать пробелы
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="normalizeSpace" />
+          <span>Нормализовать пробелы</span>
+          <span class="ui-switch" :class="{ on: normalizeSpace }" />
         </label>
-        <label class="qe__checkbox">
-          <input type="checkbox" v-model="numeric" /> Числовой
+        <label class="qe__toggle">
+          <input type="checkbox" v-model="numeric" />
+          <span>Числовой ответ</span>
+          <span class="ui-switch" :class="{ on: numeric }" />
         </label>
+        <div v-if="numeric" class="qe__nums">
+          <label class="qe__num">
+            <span>Погрешность</span>
+            <input class="ui-input qe__input--num" type="number" v-model.number="tolerance" min="0" step="0.01" />
+          </label>
+        </div>
       </div>
-
-      <label v-if="numeric" class="qe__field qe__field--inline">
-        <span>Погрешность</span>
-        <input class="qe__input qe__input--xs" type="number" v-model.number="tolerance" min="0" step="0.01" />
-      </label>
     </template>
 
-    <!-- Ошибка -->
-    <p class="qe__error" v-if="error">{{ error }}</p>
+    <p class="qe__error qe__error--box" v-if="error">{{ error }}</p>
 
-    <!-- Действия -->
     <div class="qe__actions">
-      <button class="qe__btn qe__btn--cancel" type="button" @click="emit('cancelled')">
-        Отмена
-      </button>
+      <button class="ui-btn ui-btn--secondary" type="button" @click="emit('cancelled')">Отмена</button>
       <button
-          class="qe__btn qe__btn--save"
-          :class="{ active: isValid && !loading }"
+          class="ui-btn ui-btn--primary qe__save"
           :disabled="!isValid || loading"
           type="button"
           @click="submit"
       >
-        {{ loading ? 'Сохранение…' : isEditMode ? 'Сохранить изменения' : 'Создать вопрос' }}
+        {{ loading ? 'Сохранение…' : isEditMode ? 'Сохранить' : 'Создать вопрос' }}
       </button>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-@use "@/shared/styles/tokens" as *;
-
 .qe {
   display: flex;
   width: 100%;
   flex-direction: column;
   gap: 16px;
-  color: $text;
+  color: var(--c-ink);
 
-  &__title {
-    font-size: 18px;
-    font-weight: 700;
-    margin: 0;
+  // ── Тип вопроса ──
+  &__types {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-pill);
+    background: rgba(23, 46, 74, 0.06);
+
+    @media (max-width: 520px) {
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--r-sm);
+    }
   }
 
-  &__tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  &__tab {
-    padding: 6px 14px;
-    border-radius: $r-lg;
-    border: 1.5px solid transparent;
-    background: $bg;
-    color: $muted;
-    cursor: pointer;
+  &__type {
+    min-height: 36px;
+    padding: 0 10px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--c-ink-2);
+    font-family: inherit;
     font-size: 13px;
-    transition: all 0.15s;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s, box-shadow 0.18s, color 0.18s;
 
     &.active {
-      border-color: $accent;
-      color: $accent;
-      font-weight: 600;
+      background: #FFFFFF;
+      color: var(--c-navy-900);
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(23, 46, 74, 0.1);
     }
 
-    &.disabled {
-      opacity: 0.3;
-      cursor: not-allowed;
-    }
-
-    &:hover:not(.active):not(.disabled) {
-      color: $text;
-    }
+    &:disabled { opacity: 0.35; cursor: not-allowed; }
   }
 
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  // ── Поля ──
+  &__field { display: flex; flex-direction: column; gap: 8px; }
+  &__section { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 
-    span {
-      font-size: 12px;
-      opacity: 0.7;
-    }
+  &__label { font-size: 13px; font-weight: 700; color: var(--c-navy-900); }
+  &__optional { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--c-muted); }
+  &__hint { font-size: 12px; color: var(--c-muted); }
 
-    &--inline {
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-
-      span { white-space: nowrap; }
-    }
+  &__textarea {
+    min-height: 92px;
+    padding: 12px 16px;
+    border-radius: var(--r-sm);
+    line-height: 1.5;
+    resize: vertical;
   }
 
   &__input {
-    background: $bg-subtle;
-    box-shadow: $shadow-sm;
-    border: $border-md 1px solid;
-    border-radius: $r-xs;
-    color: $text;
+    min-height: 42px;
+    border-radius: var(--r-xs);
+    padding: 0 14px;
     font-size: 14px;
-    padding: 7px 12px;
-    outline: none;
-    width: 100%;
 
-    &--small {
-      font-size: 12px;
-      padding: 5px 10px;
-      opacity: 0.8;
-    }
-
-    &--xs { width: 80px; }
-
-    &::placeholder { color: $muted; }
-  }
-
-  &__textarea {
-    background: $bg;
-    border: $border 1px solid;
-    border-radius: $r-md;
-    color: $text;
-    font-size: 14px;
-    padding: 10px 12px;
-    outline: none;
-    width: calc(100% - 24px);
-    resize: vertical;
-    min-height: 80px;
-    font-family: inherit;
-
-    &::placeholder { color: rgba(255, 255, 255, 0.25); }
+    &--sm { min-height: 36px; font-size: 13px; background: rgba(255, 255, 255, 0.6); }
+    &--num { width: 90px; min-height: 38px; padding: 0 12px; border-radius: var(--r-xs); font-size: 14px; }
   }
 
   &__select {
-    background: $bg;
-    border: $border-md 1px solid;
-    border-radius: $r-sm;
-    color: $text;
-    font-size: 13px;
-    padding: 7px 10px;
-    outline: none;
-    cursor: pointer;
     flex: 1;
     min-width: 0;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: var(--r-xs);
+    font-size: 14px;
+    cursor: pointer;
   }
 
-  // ── Dropzone ──
+  // ── Изображение ──
   &__dropzone {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 28px 16px;
-    border-radius: $r-md;
-    border: 2px dashed $border;
-    background: $bg;
+    gap: 4px;
+    padding: 22px 16px;
+    border-radius: var(--r-sm);
+    border: 1.5px dashed var(--c-line-2);
+    background: rgba(255, 255, 255, 0.5);
+    text-align: center;
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s;
-    text-align: center;
 
-    &:hover, &--over {
-      border-color: $accent;
-      background: rgba(255, 192, 45, 0.05);
-    }
-
-    &--over {
-      border-style: solid;
-    }
+    &:hover, &--over { border-color: var(--c-teal-600); background: rgba(231, 245, 246, 0.7); }
+    &--over { border-style: solid; }
   }
 
-  &__dropzone-icon {
-    font-size: 28px;
-    line-height: 1;
-    filter: grayscale(0.4);
-  }
-
+  &__dropzone-icon { display: flex; font-size: 30px; color: var(--c-teal-600); }
   &__dropzone-text {
     margin: 0;
-    font-size: 13px;
-    color: $muted;
-    line-height: 1.5;
+    font-size: 14px;
+    color: var(--c-ink-2);
 
-    span {
-      color: $accent;
-      font-size: 13px;
-      opacity: 1;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
+    span { color: var(--c-teal-600); font-weight: 700; }
   }
+  &__dropzone-hint { margin: 0; font-size: 12px; color: var(--c-muted); }
 
-  &__dropzone-hint {
-    margin: 0;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.25);
-  }
-
-  // ── Image preview ──
   &__img-preview {
     position: relative;
     width: 100%;
     max-width: 320px;
-    border-radius: $r-md;
     overflow: hidden;
-    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--r-sm);
+    box-shadow: var(--shadow-card);
 
-    img {
-      display: block;
-      width: 100%;
-      max-height: 200px;
-      object-fit: cover;
-    }
+    img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
   }
 
   &__img-remove {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    background: rgba(0, 0, 0, 0.6);
-    border: none;
-    border-radius: 50%;
-    color: #fff;
-    width: 24px;
-    height: 24px;
+    top: 8px;
+    right: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--c-danger);
+    font-size: 18px;
     cursor: pointer;
-    font-size: 12px;
-    transition: background 0.15s;
-
-    &:hover { background: #ff6b6b; }
+    box-shadow: 0 4px 12px rgba(15, 27, 45, 0.2);
   }
 
   &__img-name {
     display: block;
-    padding: 6px 10px;
-    font-size: 11px;
-    color: $text;
-    background: rgba(0, 0, 0, 0.25);
-    white-space: nowrap;
+    padding: 6px 12px;
     overflow: hidden;
+    font-size: 12px;
+    color: var(--c-ink-2);
+    background: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
     text-overflow: ellipsis;
-    opacity: 1;
   }
 
-  &__img-error {
-    color: #ff6b6b;
-    font-size: 12px;
-    margin: 0;
-  }
-
-  // ── Section title ──
-  &__section-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: $muted;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  &__hint {
-    font-size: 12px;
-    color: $muted;
-    margin: -8px 0 0;
-  }
-
-  &__options {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  // ── Варианты ──
+  &__options { display: flex; flex-direction: column; gap: 8px; }
 
   &__option {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    background: $card-raised;
-    box-shadow: $shadow-card;
-    border: $border-md 2px solid;
     padding: 10px;
-    border-radius: $r-md;
-  }
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px var(--c-line);
+    transition: background 0.18s, box-shadow 0.18s;
 
-  &__option-mark {
-    padding-top: 8px;
-    flex-shrink: 0;
-
-    input[type="radio"],
-    input[type="checkbox"] {
-      accent-color: $accent;
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
+    &.correct {
+      background: rgba(231, 245, 246, 0.9);
+      box-shadow: inset 0 0 0 2px var(--c-teal-600);
     }
   }
 
-  &__option-fields {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  &__match-header {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    font-size: 12px;
-    color: $text-2;
-    padding: 0 4px;
-  }
-
-  &__match-row {
+  &__mark {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: $card-raised;
-    box-shadow: $shadow-md;
-    border: $border-md 1px solid;
-    padding: 10px;
-    border-radius: $r-sm;
-
-    .qe__input { flex: 1; min-width: 0; }
-  }
-
-  &__match-arrow {
-    color: $accent;
-    font-size: 18px;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-top: 4px;
     flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(35, 73, 112, 0.08);
+    color: var(--c-navy-900);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, transform 0.18s;
+
+    &--box { border-radius: 10px; }
+    &:active { transform: scale(0.92); }
+
+    .correct & { background: var(--c-teal-600); color: #FFFFFF; font-size: 18px; }
   }
 
-  &__answer-block {
-    background: $bg;
-    border-radius: $r-sm;
-    padding: 10px;
+  &__option-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+  &__remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-muted);
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover:not(:disabled) { background: var(--c-danger-tint); color: var(--c-danger); }
+    &:disabled { opacity: 0.3; cursor: not-allowed; }
+  }
+
+  .qe__option > &__remove { margin-top: 4px; }
+
+  &__add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    border: 1.5px dashed var(--c-teal-tint-border);
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--c-teal-600);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+
+    svg { font-size: 18px; }
+    &:hover { background: rgba(231, 245, 246, 0.8); border-color: var(--c-teal-600); }
+  }
+
+  // ── Настройки ──
+  &__settings {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px var(--c-line);
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--c-line);
+    font-size: 14px;
+    color: var(--c-ink);
+    cursor: pointer;
+    user-select: none;
+
+    &:last-child { border-bottom: none; }
+
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    input:focus-visible ~ .ui-switch { box-shadow: 0 0 0 3px var(--c-teal-tint); }
+  }
+
+  &__nums { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 14px; }
+  &__num {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--c-ink-2);
+  }
+
+  // ── Соответствия ──
+  &__match {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 10px;
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px var(--c-line);
   }
 
-  &__answer-row {
-    display: flex;
-    gap: 8px;
+  &__match-pair {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
+    gap: 8px;
   }
+
+  &__match-arrow { font-size: 18px; color: var(--c-teal-600); }
+
+  &__match-foot { display: flex; align-items: center; gap: 8px; }
+  &__match-caption { font-size: 12px; font-weight: 700; color: var(--c-muted); }
+
+  // ── Ввод ──
+  &__answer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px var(--c-line);
+  }
+
+  &__answer-row { display: flex; align-items: center; gap: 6px; }
 
   &__aliases {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding-left: 12px;
-    border-left: 2px solid rgba(255, 192, 45, 0.3);
+    border-left: 2px solid var(--c-teal-tint-border);
   }
 
-  &__alias-row {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
+  &__alias-add { align-self: flex-start; padding: 0 8px; svg { font-size: 16px; } }
 
-  &__btn-alias {
-    background: $bg-subtle;
-    border: $border-md 1px dashed;
-    border-radius: $r-sm;
-    color: $muted;
-    cursor: pointer;
-    font-size: 12px;
-    padding: 2px 0;
-    text-align: left;
-
-    &:hover { color: $text; }
-  }
-
-  &__row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-
-    &--gap { gap: 16px; }
-  }
-
-  &__checkbox {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    cursor: pointer;
-    user-select: none;
-
-    input[type="checkbox"] {
-      accent-color: $accent;
-      width: 15px;
-      height: 15px;
-      cursor: pointer;
-    }
-  }
-
-  &__btn-add {
-    background: none;
-    border: 1.5px dashed $accent;
-    border-radius: $r-md;
-    color: $accent;
-    cursor: pointer;
-    font-size: 13px;
-    padding: 8px 16px;
-    transition: border-color 0.15s;
-    align-self: flex-start;
-
-    &:hover { border-color: $accent; }
-  }
-
-  &__btn-remove {
-    background: none;
-    border: none;
-    color: rgba(255, 255, 255, 0.3);
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 2px 4px;
-    flex-shrink: 0;
-    transition: color 0.15s;
-
-    &:hover { color: #ff6b6b; }
-    &--sm { font-size: 13px; }
-  }
+  // ── Ошибки и действия ──
+  &__error { margin: 0; font-size: 13px; font-weight: 600; color: var(--c-danger); }
+  &__error--box { padding: 10px 14px; border-radius: var(--r-xs); background: var(--c-danger-tint); }
 
   &__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
-    gap: 12px;
-    margin-top: 8px;
+    gap: 10px;
+    margin: 4px -20px 0;
+    padding: 12px 20px 4px;
+    background: linear-gradient(to bottom, rgba(250, 252, 253, 0), rgba(250, 252, 253, 0.96) 30%);
   }
 
-  &__btn {
-    padding: 8px 20px;
-    border-radius: $r-md;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-
-    &--cancel {
-      background: $teal-soft;
-      color: $text-2;
-
-      &:hover { color: $text; }
-    }
-
-    &--save {
-      background: #242424;
-      color: rgba(255, 255, 255, 0.4);
-      cursor: not-allowed;
-
-      &.active {
-        background: $accent;
-        color: $card;
-        cursor: pointer;
-      }
-    }
-  }
-
-  &__error {
-    color: #ff6b6b;
-    font-size: 13px;
-    margin: 0;
-  }
+  &__save { flex: 1; }
 }
 </style>
