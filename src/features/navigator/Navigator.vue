@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { AkHome, CgProfile, AnOutlinedPieChart } from '@kalimahapps/vue-icons';
+import { AkHome, CgProfile, AnOutlinedPieChart, AkPeopleGroup } from '@kalimahapps/vue-icons';
 import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { useNavStore } from '@/shared/stores/useNavStore.ts'
 
 const tabs = [
   { name: "Мои тесты",  icon: AkHome,      path: "/my-quizzes" },
+  { name: "Классы",     icon: AkPeopleGroup, path: "/classrooms" },
   { name: "Аналитика",  icon: AnOutlinedPieChart,   path: "/analytics" },
   { name: "Профиль",    icon: CgProfile,    path: "/profile" },
 ]
@@ -14,9 +15,13 @@ const route    = useRoute()
 const router   = useRouter()
 const navStore = useNavStore()
 
-const activeIndex = computed(() =>
-    tabs.findIndex(t => t.path === route.path)
-)
+const activeIndex = computed(() => {
+  // Вложенные страницы классов/заданий подсвечивают вкладку «Классы»
+  if (route.path.startsWith("/classrooms") || route.path.startsWith("/assignments")) {
+    return tabs.findIndex(t => t.path === "/classrooms")
+  }
+  return tabs.findIndex(t => t.path === route.path)
+})
 
 const onTab = (index: number) => {
   const tab = tabs[index]

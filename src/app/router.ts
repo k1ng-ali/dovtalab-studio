@@ -11,6 +11,9 @@ import AnalyticsPage from "@/pages/AnalyticsPage/AnalyticsPage.vue"
 
 const ImportQstPage = () => import("@/pages/ImportQstPage/ImportQstPage.vue")
 const CreatorRequiredPage = () => import("@/pages/CreatorRequiredPage/CreatorRequiredPage.vue")
+const ClassroomsPage = () => import("@/pages/ClassroomsPage/ClassroomsPage.vue")
+const ClassroomPage = () => import("@/pages/ClassroomPage/ClassroomPage.vue")
+const AssignmentPage = () => import("@/pages/AssignmentPage/AssignmentPage.vue")
 
 const router = createRouter({
     history: createWebHistory(),
@@ -54,6 +57,28 @@ const router = createRouter({
             name: "quiz-import",
             component: ImportQstPage,
             props: route => ({ quiz_id: Number(route.params.quiz_id) }),
+            meta: { requiresAuth: true, requiresCreator: true },
+        },
+
+        // ── Кабинет преподавателя ──────────────────────────────────────────────
+        {
+            path: "/classrooms",
+            name: "classrooms",
+            component: ClassroomsPage,
+            meta: { requiresAuth: true, requiresCreator: true },
+        },
+        {
+            path: "/classrooms/:classroom_id",
+            name: "classroom",
+            component: ClassroomPage,
+            props: route => ({ classroom_id: Number(route.params.classroom_id) }),
+            meta: { requiresAuth: true, requiresCreator: true },
+        },
+        {
+            path: "/assignments/:assignment_id",
+            name: "assignment",
+            component: AssignmentPage,
+            props: route => ({ assignment_id: Number(route.params.assignment_id) }),
             meta: { requiresAuth: true, requiresCreator: true },
         },
 
