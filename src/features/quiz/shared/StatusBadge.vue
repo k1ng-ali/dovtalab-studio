@@ -5,18 +5,17 @@ defineProps<{
   status?: ContentStatus
 }>()
 
-const statusConfig: Record<ContentStatus, { label: string; icon: string }> = {
-  draft:      { label: "Черновик",     icon: "📝" },
-  moderating: { label: "На модерации", icon: "⏳" },
-  published:  { label: "Опубликован",  icon: "✅" },
-  archived:   { label: "В архиве",     icon: "📦" },
+const statusLabel: Record<ContentStatus, string> = {
+  draft:      "Черновик",
+  moderating: "На модерации",
+  published:  "Опубликован",
+  archived:   "В архиве",
 }
 </script>
 
 <template>
   <span v-if="status" class="status-badge" :class="`status-badge--${status}`">
-    <span class="status-badge__icon">{{ statusConfig[status].icon }}</span>
-    <span class="status-badge__label">{{ statusConfig[status].label }}</span>
+    <i class="status-badge__dot" />{{ statusLabel[status] }}
   </span>
 </template>
 
@@ -24,39 +23,18 @@ const statusConfig: Record<ContentStatus, { label: string; icon: string }> = {
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 
-  &__icon {
-    font-size: 12px;
-  }
+  &__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
-  &--draft {
-    background: rgba(107, 114, 128, 0.1);
-    color: var(--c-muted);
-    border: 1px solid rgba(107, 114, 128, 0.25);
-  }
-
-  &--moderating {
-    background: rgba(245, 158, 11, 0.1);
-    color: #92400E;
-    border: 1px solid rgba(245, 158, 11, 0.3);
-  }
-
-  &--published {
-    background: rgba(16, 185, 129, 0.1);
-    color: #065F46;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-  }
-
-  &--archived {
-    background: rgba(107, 114, 128, 0.08);
-    color: var(--c-muted-2);
-    border: 1px solid rgba(107, 114, 128, 0.2);
-  }
+  &--draft      { background: rgba(35, 73, 112, 0.08); color: var(--c-ink-2); }
+  &--moderating { background: var(--c-warning-tint); color: var(--c-warning-text); }
+  &--published  { background: var(--c-success-tint); color: var(--c-success); }
+  &--archived   { background: rgba(35, 73, 112, 0.05); color: var(--c-muted-2); }
 }
 </style>

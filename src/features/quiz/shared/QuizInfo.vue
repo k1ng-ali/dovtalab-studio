@@ -49,9 +49,9 @@ onMounted(async () => {
   flex-direction: column;
   gap: 15px;
   width: 100%;
-  max-width: 600px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 20px 0 100px;
+  padding: 8px 0 40px;
   box-sizing: border-box;
 
   &__error {

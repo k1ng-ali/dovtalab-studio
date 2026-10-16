@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue"
+import { ref, computed, onMounted, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuestionIn, ContextIn } from "@/features/quiz/types.ts"
@@ -9,6 +9,15 @@ import ContextEditor       from "@/features/quiz/shared/ContextEditor.vue"
 import StatusBadge         from "@/features/quiz/shared/StatusBadge.vue"
 import McDelete2Line from '@iconify-vue/solar/trash-bin-minimalistic-linear'
 import FlPenSparkle from '@iconify-vue/solar/pen-linear'
+import ImportIcon from '@iconify-vue/solar/import-linear'
+import AddIcon from '@iconify-vue/solar/add-circle-linear'
+import ContextIcon from '@iconify-vue/solar/document-add-linear'
+import SearchIcon from '@iconify-vue/solar/magnifer-linear'
+import ImageIcon from '@iconify-vue/solar/gallery-linear'
+import PendingIcon from '@iconify-vue/solar/clock-circle-linear'
+import EmptyIcon from '@iconify-vue/solar/notebook-linear'
+import PrevIcon from '@iconify-vue/solar/alt-arrow-left-linear'
+import NextIcon from '@iconify-vue/solar/alt-arrow-right-linear'
 //import {useMessage} from "@/shared/alerts/useMessage.ts";
 
 //const messageStore = useMessage();
@@ -54,6 +63,46 @@ onMounted(async () => {
 })
 
 const freeQuestions = computed(() => questions.value.filter(q => !q.context_id))
+
+// ── Поиск, фильтры, пагинация ──
+// Без фильтров — группировка по контекстам; с фильтром — плоский список с номерами страниц.
+const PAGE_SIZE = 20
+const search       = ref("")
+const typeFilter   = ref<string>("all")
+const statusFilter = ref<string>("all")
+const page         = ref(1)
+
+const isFiltering = computed(() =>
+    !!search.value.trim() || typeFilter.value !== "all" || statusFilter.value !== "all"
+)
+
+const filteredQuestions = computed(() => {
+  const s = search.value.trim().toLowerCase()
+  return questions.value.filter(q =>
+      (typeFilter.value === "all" || q.type === typeFilter.value) &&
+      (statusFilter.value === "all" || (q.status ?? "draft") === statusFilter.value) &&
+      (!s || q.text.toLowerCase().includes(s))
+  )
+})
+
+// Плоский список (фильтр) или вопросы без контекста — постранично
+const pagedSource = computed(() => isFiltering.value ? filteredQuestions.value : freeQuestions.value)
+const pageCount   = computed(() => Math.max(1, Math.ceil(pagedSource.value.length / PAGE_SIZE)))
+const pageItems   = computed(() => pagedSource.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+const pageOffset  = computed(() => (page.value - 1) * PAGE_SIZE)
+
+watch([search, typeFilter, statusFilter], () => { page.value = 1 })
+watch(pageCount, (n) => { if (page.value > n) page.value = n })
+
+function resetFilters() {
+  search.value = ""
+  typeFilter.value = "all"
+  statusFilter.value = "all"
+}
+
+function contextTitle(id: number | null | undefined) {
+  return id ? contexts.value.find(c => c.id === id)?.title ?? null : null
+}
 
 function questionsForContext(ctxId: number) {
   return questions.value.filter(q => q.context_id === ctxId)
@@ -146,39 +195,95 @@ async function deleteContext(id: number) {
 </script>
 
 <template>
-  <div class="ql">
+  <section class="ql">
 
     <!-- ── Заголовок секции ── -->
     <div class="ql__header">
       <div class="ql__header-left">
-        <span class="ql__title">Вопросы</span>
+        <h2 class="ql__title">Вопросы</h2>
         <span class="ql__count">{{ questions.length }}</span>
       </div>
       <div class="ql__header-actions" v-if="!somethingOpen && !loading">
-        <button class="ql__btn-import btn" type="button" @click="router.push(`/quiz/${quiz_id}/import`)">
-          📥 Импорт
+        <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" @click="router.push(`/quiz/${quiz_id}/import`)">
+          <ImportIcon />Импорт
         </button>
-        <button class="ql__btn-ctx btn" type="button" @click="openNewContext">
-          + Контекст
+        <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" @click="openNewContext">
+          <ContextIcon />Контекст
         </button>
-        <button class="ql__btn-new btn" type="button" @click="openNewQuestion(null)">
-          + Вопрос
+        <button class="ui-btn ui-btn--primary ui-btn--sm" type="button" @click="openNewQuestion(null)">
+          <AddIcon />Вопрос
         </button>
       </div>
     </div>
 
+    <!-- ── Поиск и фильтры ── -->
+    <div v-if="!loading && questions.length" class="ql__toolbar">
+      <label class="ql__search">
+        <SearchIcon class="ql__search-icon" />
+        <input v-model="search" class="ui-input ql__search-input" type="search" placeholder="Поиск по тексту вопроса" />
+      </label>
+      <select v-model="typeFilter" class="ui-input ql__select" aria-label="Тип вопроса">
+        <option value="all">Все типы</option>
+        <option v-for="(label, key) in TYPE_LABELS" :key="key" :value="key">{{ label }}</option>
+      </select>
+      <select v-model="statusFilter" class="ui-input ql__select" aria-label="Статус">
+        <option value="all">Все статусы</option>
+        <option value="published">Опубликованы</option>
+        <option value="moderating">На модерации</option>
+        <option value="draft">Черновики</option>
+      </select>
+      <button v-if="isFiltering" type="button" class="ui-btn ui-btn--ghost ui-btn--sm" @click="resetFilters">Сбросить</button>
+    </div>
+
     <!-- ── Загрузка ── -->
     <template v-if="loading">
-      <div class="ql__skeleton" v-for="i in 3" :key="i" />
+      <div class="ui-skeleton ql__skeleton" v-for="i in 3" :key="i" />
+    </template>
+
+    <!-- ══ ПЛОСКИЙ СПИСОК ПО ФИЛЬТРУ ══════════════════════════════════ -->
+    <template v-else-if="isFiltering">
+      <p class="ql__found">Найдено: {{ filteredQuestions.length }}</p>
+      <div v-if="pageItems.length" class="ql__table ui-card ui-card--list">
+        <template v-for="(q, idx) in pageItems" :key="q.id">
+          <div v-if="previewQuestion?.id === q.id" class="ql__panel">
+            <QuestionPreview
+                :question="previewQuestion" :index="pageOffset + idx + 1"
+                @edit="openEditQuestion(q)" @delete="deleteQuestion(q.id)" @close="closeAll"
+            />
+          </div>
+          <div v-else class="qrow" :class="{ 'qrow--dimmed': somethingOpen }" @click="!somethingOpen && openPreview(q)">
+            <span class="qrow__num">{{ pageOffset + idx + 1 }}</span>
+            <span class="qrow__main">
+              <span class="qrow__text">{{ q.text }}</span>
+              <span v-if="contextTitle(q.context_id)" class="qrow__ctx">{{ contextTitle(q.context_id) }}</span>
+            </span>
+            <span class="qrow__type" :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '1A' }">{{ TYPE_LABELS[q.type] }}</span>
+            <span class="qrow__state">
+              <StatusBadge v-if="q.status && q.status !== 'published'" :status="q.status" />
+              <span v-if="q.has_pending_moderation" class="ui-chip ui-chip--warning" title="Есть правки на модерации"><PendingIcon />Правки</span>
+              <ImageIcon v-if="q.image_url" class="qrow__img" title="С картинкой" />
+            </span>
+            <span class="qrow__btns" v-if="!somethingOpen">
+              <button class="qrow__btn" type="button" title="Редактировать" @click.stop="openEditQuestion(q)"><FlPenSparkle /></button>
+              <button class="qrow__btn qrow__btn--danger" type="button" title="Удалить" @click.stop="deleteQuestion(q.id)"><McDelete2Line /></button>
+            </span>
+          </div>
+        </template>
+      </div>
+      <div v-else class="ui-empty ui-card">
+        <SearchIcon class="ui-empty__icon" />
+        <p class="ui-empty__title">Ничего не найдено</p>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" @click="resetFilters">Сбросить фильтры</button>
+      </div>
     </template>
 
     <template v-else>
 
       <!-- ══ КОНТЕКСТЫ ══════════════════════════════════════════════ -->
-      <div v-for="ctx in contexts" :key="ctx.id" class="ql__context">
+      <div v-for="ctx in contexts" :key="ctx.id" class="ql__context ui-card">
 
         <!-- Редактор контекста инлайн -->
-        <div v-if="contextEditorState === ctx.id" class="ql__panel ql__panel--ctx">
+        <div v-if="contextEditorState === ctx.id" class="ql__panel">
           <ContextEditor
               :quiz_id="quiz_id" :order="ctx.order" :context="ctx"
               @saved="onContextSaved" @cancelled="closeAll"
@@ -186,88 +291,58 @@ async function deleteContext(id: number) {
         </div>
 
         <template v-else>
-          <!-- Заголовок контекста -->
           <div class="ql__ctx-header">
             <div class="ql__ctx-meta">
-              <span class="ql__ctx-badge">Контекст</span>
+              <span class="ui-chip ui-chip--teal">Контекст</span>
               <span class="ql__ctx-title">{{ ctx.title }}</span>
-              <StatusBadge :status="ctx.status ?? 'draft'" />
+              <StatusBadge v-if="ctx.status && ctx.status !== 'published'" :status="ctx.status" />
             </div>
-            <div class="ql__ctx-actions" v-if="!somethingOpen">
-              <button class="ql__icon-btn" type="button" @click="openEditContext(ctx.id)">
-                <FlPenSparkle />
-              </button>
-              <button class="ql__icon-btn ql__icon-btn--danger" type="button" @click="deleteContext(ctx.id)">
-                <McDelete2Line />
-              </button>
+            <div class="qrow__btns" v-if="!somethingOpen">
+              <button class="qrow__btn" type="button" title="Редактировать" @click="openEditContext(ctx.id)"><FlPenSparkle /></button>
+              <button class="qrow__btn qrow__btn--danger" type="button" title="Удалить" @click="deleteContext(ctx.id)"><McDelete2Line /></button>
             </div>
           </div>
 
-          <!-- Текст контекста -->
           <div class="ql__ctx-body">
             <p class="ql__ctx-text">{{ ctx.text }}</p>
-            <p v-if="ctx.rule" class="ql__ctx-rule">📌 {{ ctx.rule }}</p>
+            <p v-if="ctx.rule" class="ql__ctx-rule"><b>Правило:</b> {{ ctx.rule }}</p>
           </div>
         </template>
 
         <!-- Вопросы контекста -->
-        <div class="ql__ctx-questions" v-if="questionsForContext(ctx.id).length > 0 || newEditorFor?.contextId === ctx.id">
-          <div
-              v-for="(q, idx) in questionsForContext(ctx.id)"
-              :key="q.id"
-              class="ql__item-wrap"
-              :class="{ 'ql__item-wrap--dimmed': somethingOpen && previewQuestion?.id !== q.id }"
-          >
-            <!-- Превью -->
-            <div v-if="previewQuestion?.id === q.id" class="ql__panel ql__panel--preview">
+        <div class="ql__ctx-questions" v-if="questionsForContext(ctx.id).length > 0">
+          <template v-for="(q, idx) in questionsForContext(ctx.id)" :key="q.id">
+            <div v-if="previewQuestion?.id === q.id" class="ql__panel">
               <QuestionPreview
                   :question="previewQuestion" :index="idx + 1"
                   @edit="openEditQuestion(q)" @delete="deleteQuestion(q.id)" @close="closeAll"
               />
             </div>
-            <!-- Строка вопроса -->
-            <div v-else class="ql__item" @click="!somethingOpen && openPreview(q)">
-              <span class="ql__item-num">{{ idx + 1 }}</span>
-              <div class="ql__item-body">
-                <p class="ql__item-text">{{ q.text }}</p>
-                <div class="ql__item-tags">
-                  <span
-                      class="ql__item-type"
-                      :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
-                  >{{ TYPE_LABELS[q.type] }}</span>
-                  <StatusBadge :status="q.status ?? 'draft'" />
-                  <span v-if="q.has_pending_moderation" class="ql__item-pending" title="Есть правки на модерации">⏳ Есть правки</span>
-                </div>
-              </div>
-              <span v-if="q.image_url" class="ql__item-img">🖼</span>
-              <div class="ql__item-btns" v-if="!somethingOpen">
-                <button class="ql__icon-btn" type="button" @click.stop="openEditQuestion(q)">
-                  <FlPenSparkle />
-                </button>
-                <button class="ql__icon-btn ql__icon-btn--danger" type="button" @click.stop="deleteQuestion(q.id)">
-                  <McDelete2Line />
-                </button>
-              </div>
+            <div v-else class="qrow" :class="{ 'qrow--dimmed': somethingOpen }" @click="!somethingOpen && openPreview(q)">
+              <span class="qrow__num">{{ idx + 1 }}</span>
+              <span class="qrow__main"><span class="qrow__text">{{ q.text }}</span></span>
+              <span class="qrow__type" :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '1A' }">{{ TYPE_LABELS[q.type] }}</span>
+              <span class="qrow__state">
+                <StatusBadge v-if="q.status && q.status !== 'published'" :status="q.status" />
+                <span v-if="q.has_pending_moderation" class="ui-chip ui-chip--warning" title="Есть правки на модерации"><PendingIcon />Правки</span>
+                <ImageIcon v-if="q.image_url" class="qrow__img" title="С картинкой" />
+              </span>
+              <span class="qrow__btns" v-if="!somethingOpen">
+                <button class="qrow__btn" type="button" title="Редактировать" @click.stop="openEditQuestion(q)"><FlPenSparkle /></button>
+                <button class="qrow__btn qrow__btn--danger" type="button" title="Удалить" @click.stop="deleteQuestion(q.id)"><McDelete2Line /></button>
+              </span>
             </div>
-          </div>
-
+          </template>
         </div>
 
-        <!-- Кнопка добавить вопрос в контекст -->
-        <button
-            v-if="!somethingOpen"
-            class="ql__btn-add-q"
-            type="button"
-            @click="openNewQuestion(ctx.id)"
-        >
-          + Вопрос в контекст
+        <button v-if="!somethingOpen" class="ql__btn-add-q" type="button" @click="openNewQuestion(ctx.id)">
+          <AddIcon />Вопрос в контекст
         </button>
-
       </div>
       <!-- ══ /КОНТЕКСТЫ ════════════════════════════════════════════ -->
 
       <!-- Редактор нового контекста -->
-      <div v-if="contextEditorState === 'new'" class="ql__panel ql__panel--ctx">
+      <div v-if="contextEditorState === 'new'" class="ql__panel ui-card">
         <ContextEditor
             :quiz_id="quiz_id" :order="contexts.length"
             @saved="onContextSaved" @cancelled="closeAll"
@@ -275,65 +350,63 @@ async function deleteContext(id: number) {
       </div>
 
       <!-- ══ БЕЗ КОНТЕКСТА ══════════════════════════════════════════ -->
-      <div
-          v-if="freeQuestions.length > 0 || newEditorFor?.contextId === null"
-          class="ql__free"
-      >
-        <div class="ql__free-header">
+      <template v-if="freeQuestions.length > 0">
+        <div v-if="contexts.length" class="ql__free-header">
           <span class="ql__free-label">Без контекста</span>
           <span class="ql__count">{{ freeQuestions.length }}</span>
         </div>
 
-        <div
-            v-for="(q, idx) in freeQuestions"
-            :key="q.id"
-            class="ql__item-wrap"
-            :class="{ 'ql__item-wrap--dimmed': somethingOpen && previewQuestion?.id !== q.id }"
-        >
-          <div v-if="previewQuestion?.id === q.id" class="ql__panel ql__panel--preview">
-            <QuestionPreview
-                :question="previewQuestion" :index="idx + 1"
-                @edit="openEditQuestion(q)" @delete="deleteQuestion(q.id)" @close="closeAll"
-            />
-          </div>
-          <div v-else class="ql__item" @click="!somethingOpen && openPreview(q)">
-            <span class="ql__item-num">{{ idx + 1 }}</span>
-            <div class="ql__item-body">
-              <p class="ql__item-text">{{ q.text }}</p>
-              <div class="ql__item-tags">
-                <span
-                    class="ql__item-type"
-                    :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '18' }"
-                >{{ TYPE_LABELS[q.type] }}</span>
-                <StatusBadge :status="q.status ?? 'draft'" />
-                <span v-if="q.has_pending_moderation" class="ql__item-pending" title="Есть правки на модерации">⏳ Есть правки</span>
-              </div>
+        <div class="ql__table ui-card ui-card--list">
+          <template v-for="(q, idx) in pageItems" :key="q.id">
+            <div v-if="previewQuestion?.id === q.id" class="ql__panel">
+              <QuestionPreview
+                  :question="previewQuestion" :index="pageOffset + idx + 1"
+                  @edit="openEditQuestion(q)" @delete="deleteQuestion(q.id)" @close="closeAll"
+              />
             </div>
-            <span v-if="q.image_url" class="ql__item-img">🖼</span>
-            <div class="ql__item-btns" v-if="!somethingOpen">
-              <button class="ql__icon-btn" type="button" @click.stop="openEditQuestion(q)">
-                <FlPenSparkle />
-              </button>
-              <button class="ql__icon-btn ql__icon-btn--danger" type="button" @click.stop="deleteQuestion(q.id)">
-                <McDelete2Line />
-              </button>
+            <div v-else class="qrow" :class="{ 'qrow--dimmed': somethingOpen }" @click="!somethingOpen && openPreview(q)">
+              <span class="qrow__num">{{ pageOffset + idx + 1 }}</span>
+              <span class="qrow__main"><span class="qrow__text">{{ q.text }}</span></span>
+              <span class="qrow__type" :style="{ color: TYPE_COLORS[q.type], background: TYPE_COLORS[q.type] + '1A' }">{{ TYPE_LABELS[q.type] }}</span>
+              <span class="qrow__state">
+                <StatusBadge v-if="q.status && q.status !== 'published'" :status="q.status" />
+                <span v-if="q.has_pending_moderation" class="ui-chip ui-chip--warning" title="Есть правки на модерации"><PendingIcon />Правки</span>
+                <ImageIcon v-if="q.image_url" class="qrow__img" title="С картинкой" />
+              </span>
+              <span class="qrow__btns" v-if="!somethingOpen">
+                <button class="qrow__btn" type="button" title="Редактировать" @click.stop="openEditQuestion(q)"><FlPenSparkle /></button>
+                <button class="qrow__btn qrow__btn--danger" type="button" title="Удалить" @click.stop="deleteQuestion(q.id)"><McDelete2Line /></button>
+              </span>
             </div>
-          </div>
+          </template>
         </div>
-      </div>
+      </template>
 
       <!-- Заглушка пустого состояния -->
       <div
           v-if="!somethingOpen && !modalOpen && contexts.length === 0 && questions.length === 0"
-          class="ql__empty"
+          class="ui-empty ui-card"
       >
-        <p class="ql__empty-icon">🗂️</p>
-        <p class="ql__empty-text">Вопросов пока нет</p>
-        <p class="ql__empty-hint">Нажмите «+ Вопрос» чтобы начать</p>
+        <EmptyIcon class="ui-empty__icon" />
+        <p class="ui-empty__title">Вопросов пока нет</p>
+        <p class="ui-empty__text">Добавьте вопрос вручную или импортируйте из файла</p>
       </div>
-
     </template>
-  </div>
+
+    <!-- ── Пагинация ── -->
+    <nav v-if="!loading && pageCount > 1" class="ql__pager" aria-label="Страницы">
+      <button type="button" class="ui-icon-btn ql__pager-btn" :disabled="page === 1" @click="page--"><PrevIcon /></button>
+      <button
+          v-for="n in pageCount"
+          :key="n"
+          type="button"
+          class="ql__pager-num"
+          :class="{ active: n === page }"
+          @click="page = n"
+      >{{ n }}</button>
+      <button type="button" class="ui-icon-btn ql__pager-btn" :disabled="page === pageCount" @click="page++"><NextIcon /></button>
+    </nav>
+  </section>
 
   <!-- ══ МОДАЛЬНЫЙ РЕДАКТОР ВОПРОСА ══════════════════════════════════════════ -->
   <QuestionEditorModal
@@ -348,394 +421,268 @@ async function deleteContext(id: number) {
 </template>
 
 <style scoped lang="scss">
-$bg:        rgba(23, 46, 74, 0.04);
-$card:      var(--glass-bg-strong);
-$text:      var(--c-ink);
-$muted:     var(--c-muted);
-$border:    var(--c-line);
-$accent:    var(--c-navy-900);
-$teal:      var(--c-teal-600);
-$teal-soft: rgba(78, 190, 194, 0.14);
-$teal-mid:  var(--c-teal-tint);
-$ctx-color: #3b82f6;
-$ctx-soft:  rgba(59, 130, 246, 0.1);
-$red:       var(--c-danger);
-$radius:    16px;
-$radius-sm: 10px;
-$radius-xs: 6px;
-
 .ql {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 
-  // ── Заголовок ──
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
-    padding: 14px 18px;
-    background: $card;
-    border-radius: $radius;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-
-    @media (max-width: 550px) {
-      justify-content: end;
-    }
+    padding: 6px 6px 0;
   }
 
-  &__header-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    @media (max-width: 550px) {
-      display: none;
-    }
-  }
-
-  &__title {
-    font-size: 15px;
-    font-weight: 700;
-    color: $text;
-  }
+  &__header-left { display: flex; align-items: center; gap: 8px; }
+  &__title { margin: 0; font-size: 20px; font-weight: 800; color: var(--c-navy-900); }
 
   &__count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    background: $teal-soft;
-    color: $accent;
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
+    background: rgba(35, 73, 112, 0.08);
     font-size: 12px;
     font-weight: 700;
-    border-radius: 30px;
+    color: var(--c-ink-2);
   }
 
   &__header-actions {
     display: flex;
-    gap: 8px;
     flex-wrap: wrap;
-  }
-
-  & .btn {
-    padding: clamp(6px, .4vw, 8px) clamp(10px, 1vw, 14px);
-    border-radius: 30px;
-    font-size: clamp(12px, 0.8vw + 0.45rem, 14px);
-    font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-    transition: .15s;
-  }
-
-  &__btn-new {
-    background: $teal-soft;
-    border: 1.5px solid rgba(78,190,194,0.3);
-    color: $accent;
-    &:hover { background: $teal-mid; }
-  }
-
-  &__btn-ctx {
-    background: $ctx-soft;
-    border: 1.5px solid rgba(59,130,246,0.2);
-    color: $ctx-color;
-    &:hover { background: rgba(59,130,246,0.16); }
-  }
-
-  &__btn-import {
-    background: rgba(245, 158, 11, 0.1);
-    border: 1.5px solid rgba(245, 158, 11, 0.25);
-    color: #d97706;
-    &:hover { background: rgba(245, 158, 11, 0.18); }
-  }
-
-  // ── Панели (редакторы) ──
-  &__panel {
-    background: $card;
-    border-radius: $radius;
-    padding: 18px;
-    border: 1.5px solid rgba(78,190,194,0.2);
-    box-shadow: 0 2px 12px rgba(78,190,194,0.08);
-
-    &--ctx {
-      border-color: rgba(59,130,246,0.2);
-      box-shadow: 0 2px 12px rgba(59,130,246,0.06);
-    }
-
-    &--preview {
-      border-color: $border;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-    }
-  }
-
-  // ── Блок контекста ──
-  &__context {
-    display: flex;
-    flex-direction: column;
     gap: 8px;
-    background: $card;
-    border-radius: $radius;
-    border: 1.5px solid rgba(59,130,246,0.18);
-    padding: 14px 16px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+
+    :deep(svg) { font-size: 17px; }
   }
+
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__search { position: relative; flex: 1 1 260px; }
+
+  &__search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    color: var(--c-muted);
+    pointer-events: none;
+  }
+
+  &__search-input { padding-left: 44px; min-height: 42px; }
+
+  &__select {
+    width: auto;
+    min-height: 42px;
+    padding: 0 36px 0 16px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23556274' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  &__found { margin: 0; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
+
+  &__skeleton { height: 64px; }
+
+  &__panel { padding: 4px; }
+
+  /* ── Контекст ── */
+  &__context { overflow: hidden; }
 
   &__ctx-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    padding: 14px 16px 6px;
   }
 
-  &__ctx-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
+  &__ctx-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  &__ctx-title { font-size: 15px; font-weight: 700; color: var(--c-navy-900); }
 
-  &__ctx-badge {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: $ctx-color;
-    background: $ctx-soft;
-    padding: 2px 8px;
-    border-radius: 20px;
-    flex-shrink: 0;
-  }
-
-  &__ctx-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: $text;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__ctx-actions { display: flex; gap: 4px; flex-shrink: 0; }
-
-  &__ctx-body {
-    padding: 10px 12px;
-    background: rgba(59,130,246,0.04);
-    border-radius: $radius-sm;
-    border-left: 3px solid rgba(59,130,246,0.25);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  &__ctx-body { padding: 0 16px 12px; }
 
   &__ctx-text {
-    font-size: 13px;
-    color: $muted;
     margin: 0;
-    line-height: 1.65;
-    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--c-ink-2);
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   &__ctx-rule {
-    font-size: 12px;
-    color: $ctx-color;
-    margin: 4px 0 0;
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--c-teal-tint);
+    font-size: 13px;
+    color: var(--c-ink);
   }
 
-  &__ctx-questions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+  &__ctx-questions { border-top: 1px solid var(--c-line); }
 
   &__btn-add-q {
-    align-self: flex-start;
-    background: none;
-    border: 1.5px dashed rgba(59,130,246,0.25);
-    border-radius: $radius-xs;
-    color: $ctx-color;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 5px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-top: 1px solid var(--c-line);
+    background: transparent;
     font-family: inherit;
-    transition: border-color 0.15s, background 0.15s;
-    &:hover { border-color: $ctx-color; background: $ctx-soft; }
-  }
-
-  // ── Секция без контекста ──
-  &__free {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    background: $card;
-    border-radius: $radius;
-    border: 1.5px solid $border;
-    padding: 14px 16px;
-    margin-bottom: 100px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
-  }
-
-  &__free-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-
-  &__free-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: $muted;
-  }
-
-  // ── Обёртка вопроса (dimmed) ──
-  &__item-wrap {
-    transition: opacity 0.2s;
-    &--dimmed { opacity: 0.3; pointer-events: none; }
-  }
-
-  // ── Строка вопроса ──
-  &__item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: $bg;
-    border: 1.5px solid $border;
-    border-radius: $radius-sm;
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: border-color 0.15s, box-shadow 0.15s;
-
-    &:hover { border-color: rgba(78,190,194,0.4); box-shadow: 0 2px 8px rgba(78,190,194,0.1); }
-  }
-
-  &__item-num {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: $card;
-    border: 1.5px solid $border;
-    color: $muted;
-    font-size: 11px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  &__item-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__item-text {
     font-size: 13px;
-    font-weight: 500;
-    color: $text;
-    margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__item-type {
-    display: inline-flex;
-    align-items: center;
-    font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 2px 8px;
-    border-radius: 20px;
-    width: max-content;
-  }
-
-  &__item-tags {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  &__item-pending {
-    font-size: 10px;
-    font-weight: 600;
-    color: #92400E;
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.25);
-    padding: 2px 8px;
-    border-radius: 20px;
-    white-space: nowrap;
-  }
-
-  &__item-img { font-size: 13px; opacity: 0.4; flex-shrink: 0; }
-
-  &__item-btns {
-    display: flex;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  // ── Иконка-кнопка ──
-  &__icon-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: $radius-xs;
-    border: 1.5px solid $border;
-    background: $card;
-    color: $muted;
-    font-size: 16px;
+    color: var(--c-teal-600);
     cursor: pointer;
-    transition: all 0.15s;
 
-    &:hover { border-color: $teal; color: $accent; background: $teal-soft; }
-    &--danger:hover { border-color: #fca5a5; color: $red; background: rgba(239,68,68,0.06); }
+    &:hover { background: rgba(231, 245, 246, 0.6); }
+    svg { font-size: 17px; }
   }
 
-  // ── Скелетон ──
-  &__skeleton {
-    height: 64px;
-    border-radius: $radius;
-    background: linear-gradient(
-            90deg,
-            rgba(0,0,0,0.04) 25%,
-            rgba(0,0,0,0.07) 50%,
-            rgba(0,0,0,0.04) 75%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
-  }
+  &__free-header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 0; }
+  &__free-label { font-size: 14px; font-weight: 700; color: var(--c-navy-900); }
 
-  // ── Пустое состояние ──
-  &__empty {
+  /* ── Пагинация ── */
+  &__pager {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    gap: 6px;
-    padding: 40px 20px;
-    text-align: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 4px;
   }
 
-  &__empty-icon { font-size: 40px; margin: 0; line-height: 1; }
-  &__empty-text { font-size: 15px; font-weight: 600; color: $text; margin: 0; }
-  &__empty-hint { font-size: 13px; color: $muted; margin: 0; }
+  &__pager-btn { width: 36px; height: 36px; font-size: 18px; &:disabled { opacity: 0.35; cursor: default; } }
+
+  &__pager-num {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--c-ink-2);
+    cursor: pointer;
+
+    &:hover { background: rgba(255, 255, 255, 0.7); }
+    &.active { background: var(--c-navy-900); color: #FFFFFF; }
+  }
 }
 
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+/* ── Строка вопроса (таблица) ── */
+.qrow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "num main btns"
+    "num meta meta";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--c-line);
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(255, 255, 255, 0.55); }
+  &--dimmed { opacity: 0.45; cursor: default; }
+
+  &__num {
+    grid-area: num;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(35, 73, 112, 0.07);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--c-ink-2);
+  }
+
+  &__main { grid-area: main; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+  &__text {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__ctx { font-size: 12px; font-weight: 600; color: var(--c-teal-600); }
+
+  &__type {
+    grid-area: meta;
+    justify-self: start;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &__state {
+    grid-area: meta;
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 110px;
+
+    :deep(.ui-chip svg) { font-size: 14px; }
+  }
+
+  &__img { font-size: 17px; color: var(--c-muted); }
+
+  &__btns { grid-area: btns; display: flex; gap: 4px; }
+
+  &__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-ink-2);
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover { background: rgba(35, 73, 112, 0.08); }
+    &--danger:hover { background: var(--c-danger-tint); color: var(--c-danger); }
+  }
+
+  @media (min-width: 900px) {
+    grid-template-columns: 34px minmax(0, 1fr) 130px 190px 76px;
+    grid-template-areas: "num main type state btns";
+
+    &__type { grid-area: type; }
+    &__state { grid-area: state; margin-left: 0; }
+    &__num { align-self: center; }
+  }
 }
 </style>
