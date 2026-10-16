@@ -154,13 +154,13 @@ async function deleteContext(id: number) {
         <span class="ql__count">{{ questions.length }}</span>
       </div>
       <div class="ql__header-actions" v-if="!somethingOpen && !loading">
-        <button class="ql__btn-import" type="button" @click="router.push(`/quiz/${quiz_id}/import`)">
+        <button class="ql__btn-import btn" type="button" @click="router.push(`/quiz/${quiz_id}/import`)">
           📥 Импорт
         </button>
-        <button class="ql__btn-ctx" type="button" @click="openNewContext">
+        <button class="ql__btn-ctx btn" type="button" @click="openNewContext">
           + Контекст
         </button>
-        <button class="ql__btn-new" type="button" @click="openNewQuestion(null)">
+        <button class="ql__btn-new btn" type="button" @click="openNewQuestion(null)">
           + Вопрос
         </button>
       </div>
@@ -378,12 +378,20 @@ $radius-xs: 6px;
     background: $card;
     border-radius: $radius;
     box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+
+    @media (max-width: 550px) {
+      justify-content: end;
+    }
   }
 
   &__header-left {
     display: flex;
     align-items: center;
     gap: 8px;
+
+    @media (max-width: 550px) {
+      display: none;
+    }
   }
 
   &__title {
@@ -412,45 +420,34 @@ $radius-xs: 6px;
     flex-wrap: wrap;
   }
 
+  & .btn {
+    padding: clamp(6px, .4vw, 8px) clamp(10px, 1vw, 14px);
+    border-radius: 30px;
+    font-size: clamp(12px, 0.8vw + 0.45rem, 14px);
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: .15s;
+  }
+
   &__btn-new {
-    padding: 7px 14px;
     background: $teal-soft;
     border: 1.5px solid rgba(78,190,194,0.3);
-    border-radius: 30px;
     color: $accent;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
     &:hover { background: $teal-mid; }
   }
 
   &__btn-ctx {
-    padding: 7px 14px;
     background: $ctx-soft;
     border: 1.5px solid rgba(59,130,246,0.2);
-    border-radius: 30px;
     color: $ctx-color;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
     &:hover { background: rgba(59,130,246,0.16); }
   }
 
   &__btn-import {
-    padding: 7px 14px;
     background: rgba(245, 158, 11, 0.1);
     border: 1.5px solid rgba(245, 158, 11, 0.25);
-    border-radius: 30px;
     color: #d97706;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
     &:hover { background: rgba(245, 158, 11, 0.18); }
   }
 

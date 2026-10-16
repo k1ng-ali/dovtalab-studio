@@ -47,11 +47,11 @@ onMounted(async () => {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 15px;
   width: 100%;
   max-width: 600px;
   margin: 0 auto;
-  padding: 16px 16px 100px;
+  padding: 20px 0 100px;
   box-sizing: border-box;
 
   &__error {
