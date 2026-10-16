@@ -1,0 +1,77 @@
+/* Экран «нужна подписка Creator» — общий вид для Accessdenied и CreatorRequiredPage */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  overflow-y: auto;
+  padding: calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);
+  box-sizing: border-box;
+  background-color: var(--c-ground);
+  background-image: var(--grad-ground);
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+    padding: 32px 24px 24px;
+    box-sizing: border-box;
+    text-align: center;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-card);
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 4px;
+    border-radius: 24px;
+    background: var(--grad-primary);
+    color: #FFFFFF;
+    font-size: 36px;
+    box-shadow: var(--shadow-hero);
+  }
+
+  &__title { margin: 0; font-size: var(--fs-h1); font-weight: 800; color: var(--c-navy-900); }
+  &__desc { margin: 0; font-size: 15px; line-height: 1.5; color: var(--c-ink-2); }
+
+  &__promo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    border-radius: var(--r-md);
+    background: var(--c-teal-tint);
+
+    p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--c-ink); }
+  }
+
+  &__actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+  &__actions :deep(svg), &__actions svg { font-size: 18px; }
+
+  &__error { margin: 0; font-size: 13px; font-weight: 600; color: var(--c-danger); }
+
+  &__success {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--c-success);
+  }
+}

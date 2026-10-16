@@ -40,7 +40,7 @@ const updateNav = () => {
     navStore.showActions([
       { label: '← Назад', variant: 'default', onClick: () => { step.value = 'input' } },
       {
-        label: `✅ Добавить ${validCount.value} вопросов`,
+        label: `Добавить ${validCount.value} вопросов`,
         variant: 'primary',
         disabled: !validCount.value || importing.value,
         onClick: handleImport,
@@ -195,7 +195,7 @@ const handleImport = async () => {
         options: q.options,
       })),
     })
-    successMsg.value = `✅ Импортировано ${data.imported} вопросов (статус: ${data.status})`
+    successMsg.value = `Импортировано ${data.imported} вопросов (статус: ${data.status})`
     navStore.showTabs()
     setTimeout(() => router.push(`/quiz/${props.quiz_id}`), 1200)
   } catch (e: any) {
@@ -231,13 +231,13 @@ const handleImport = async () => {
 
       <div class="actions-row">
         <button class="btn-parse" :disabled="!rawText.trim() || loading" @click="handleParseText">
-          {{ loading ? '⏳ Парсинг...' : '🔍 Распарсить' }}
+          {{ loading ? 'Распознаём...' : 'Распознать вопросы' }}
         </button>
 
         <div class="file-upload">
           <input ref="fileInput" type="file" accept=".txt,.qst,.docx,.pdf" hidden @change="handleFileUpload" />
           <button class="btn-file" :disabled="loading" @click="fileInput?.click()">
-            📁 Загрузить файл
+            <FileIcon />Загрузить файл
           </button>
         </div>
       </div>
@@ -248,10 +248,10 @@ const handleImport = async () => {
     <!-- Step 2: Preview -->
     <div v-if="step === 'preview'" class="preview-step">
       <div class="stats-bar">
-        <span class="stat">📝 Всего: {{ totalCount }}</span>
-        <span class="stat stat--ok">✓ Валидных: {{ validCount }}</span>
+        <span class="stat">Всего: {{ totalCount }}</span>
+        <span class="stat stat--ok">Корректных: {{ validCount }}</span>
         <span v-if="totalCount - validCount > 0" class="stat stat--err">
-          ✕ С ошибками: {{ totalCount - validCount }}
+          С ошибками: {{ totalCount - validCount }}
         </span>
       </div>
 
@@ -269,8 +269,8 @@ const handleImport = async () => {
             <span class="q-number">#{{ i + 1 }}</span>
             <span class="q-type">{{ q.type === 'single_choice' ? 'Один ответ' : 'Несколько' }}</span>
             <div class="q-actions">
-              <button class="q-btn" @click="openEditor(i)">✏️</button>
-              <button class="q-btn q-btn--del" @click="removeQuestion(i)">🗑</button>
+              <button class="q-btn" @click="openEditor(i)" title="Редактировать"><EditIcon /></button>
+              <button class="q-btn q-btn--del" @click="removeQuestion(i)" title="Удалить"><TrashIcon /></button>
             </div>
           </div>
 
@@ -287,7 +287,7 @@ const handleImport = async () => {
             </div>
           </div>
 
-          <p v-if="q.error" class="q-error">⚠️ {{ q.error }}</p>
+          <p v-if="q.error" class="q-error">{{ q.error }}</p>
         </div>
       </div>
     </div>

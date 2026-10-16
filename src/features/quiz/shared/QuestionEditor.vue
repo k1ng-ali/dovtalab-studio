@@ -426,7 +426,7 @@ async function submit() {
           :class="{ 'qe__dropzone--over': isOverDropZone }"
           @click="fileInputRef?.click()"
       >
-        <div class="qe__dropzone-icon">🖼️</div>
+        <div class="qe__dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
         <p class="qe__dropzone-text">
           Перетащите изображение сюда<br/>
           <span>или нажмите для выбора файла</span>

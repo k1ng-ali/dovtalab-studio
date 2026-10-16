@@ -100,7 +100,7 @@ const inp = p.input
     <!-- Moderation info block -->
     <div v-if="moderationInfo && moderationInfo.status === 'pending'" class="qp__moderation">
       <div class="qp__mod-badge">
-        <span class="qp__mod-icon">⏳</span>
+        <span class="qp__mod-icon">…</span>
         <span class="qp__mod-title" v-if="moderationInfo.action === 'update'">Изменения на проверке</span>
         <span class="qp__mod-title" v-else-if="moderationInfo.action === 'create'">Ожидает публикации</span>
         <span class="qp__mod-title" v-else-if="moderationInfo.action === 'delete'">Запрос на удаление</span>
@@ -172,7 +172,7 @@ const inp = p.input
     <!-- Rejected info -->
     <div v-if="moderationInfo && moderationInfo.status === 'rejected'" class="qp__moderation qp__moderation--rejected">
       <div class="qp__mod-badge">
-        <span class="qp__mod-icon">❌</span>
+        <span class="qp__mod-icon">×</span>
         <span class="qp__mod-title">Отклонено</span>
       </div>
       <p v-if="moderationInfo.reason" class="qp__mod-reason">Причина: {{ moderationInfo.reason }}</p>
