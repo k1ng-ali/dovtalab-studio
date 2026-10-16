@@ -1,5 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
+import SearchIcon from "@iconify-vue/solar/magnifer-linear"
+import GridIcon from "@iconify-vue/solar/widget-linear"
+import BackIcon from "@iconify-vue/solar/alt-arrow-left-linear"
+import CalendarIcon from "@iconify-vue/solar/calendar-linear"
+import BookIcon from "@iconify-vue/solar/notebook-linear"
+import ListIcon from "@iconify-vue/solar/checklist-minimalistic-linear"
+import TimerIcon from "@iconify-vue/solar/stopwatch-linear"
+import RepeatIcon from "@iconify-vue/solar/restart-linear"
+import EyeIcon from "@iconify-vue/solar/eye-linear"
+import BellIcon from "@iconify-vue/solar/bell-linear"
+import SettingsIcon from "@iconify-vue/solar/settings-linear"
+import DownloadIcon from "@iconify-vue/solar/download-minimalistic-linear"
+import LockIcon from "@iconify-vue/solar/lock-keyhole-linear"
+import UnlockIcon from "@iconify-vue/solar/lock-keyhole-unlocked-linear"
+import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
+import ArrowRight from "@iconify-vue/solar/alt-arrow-right-linear"
 import { useRouter } from "vue-router"
 import * as api from "@/features/classroom/api"
 import MatrixHeatmap from "@/features/classroom/components/MatrixHeatmap.vue"
@@ -95,7 +111,7 @@ async function openStudent(userId: number) {
 async function remind() {
   try {
     const { data } = await api.remindStudents(props.assignment_id)
-    msg.success(data.sent ? `Напоминание отправлено: ${data.sent} уч.` : "Все уже сдали 🎉")
+    msg.success(data.sent ? `Напоминание отправлено: ${data.sent} уч.` : "Все уже сдали")
   } catch (e) {
     msg.error(apiError(e))
   }
@@ -152,7 +168,7 @@ function back() {
   <div class="page">
 
     <div v-if="notFound" class="empty">
-      <p class="empty__icon">🔍</p>
+      <p class="empty__icon"><SearchIcon /></p>
       <p class="empty__title">Задание не найдено</p>
       <button class="btn btn--ghost" type="button" @click="router.push({ name: 'classrooms' })">К классам</button>
     </div>
@@ -164,7 +180,7 @@ function back() {
     <template v-else-if="assignment && summary && results">
       <!-- ── Шапка задания ── -->
       <div class="hero">
-        <button class="hero__back" type="button" @click="back">‹</button>
+        <button class="ui-icon-btn hero__back" type="button" title="Назад" @click="back"><BackIcon /></button>
         <div class="hero__body">
           <p class="hero__class">{{ assignment.classroom_title }}</p>
           <h1 class="hero__title">{{ assignment.title }}</h1>
@@ -173,7 +189,7 @@ function back() {
               {{ assignment.status === 'active' ? 'активно' : 'закрыто' }}
             </span>
             <span class="chip">{{ MODE_LABELS[assignment.mode] }}</span>
-            <span class="chip">⏰ {{ assignment.due_at ? formatDateTime(assignment.due_at) : 'без срока' }}</span>
+            <span class="chip"><CalendarIcon />{{ assignment.due_at ? formatDateTime(assignment.due_at) : 'без срока' }}</span>
             <span v-if="assignment.status === 'active' && assignment.due_at" class="chip chip--not_started">
               {{ dueLabel(assignment.due_at) }}
             </span>
@@ -182,22 +198,22 @@ function back() {
       </div>
 
       <div class="info">
-        <span>📚 {{ assignment.quiz_title }}<template v-if="assignment.context_title"> · {{ assignment.context_title }}</template></span>
-        <span>❓ {{ assignment.total_questions }} вопр.</span>
-        <span v-if="assignment.time_limit_min">⏱ {{ assignment.time_limit_min }} мин</span>
-        <span>🔁 {{ assignment.max_attempts ?? '∞' }} попыт.</span>
-        <span>👁 {{ SHOW_ANSWERS_LABELS[assignment.show_answers] }}</span>
+        <span><BookIcon />{{ assignment.quiz_title }}<template v-if="assignment.context_title"> · {{ assignment.context_title }}</template></span>
+        <span><ListIcon />{{ assignment.total_questions }} вопр.</span>
+        <span v-if="assignment.time_limit_min"><TimerIcon />{{ assignment.time_limit_min }} мин</span>
+        <span><RepeatIcon />{{ assignment.max_attempts ?? '∞' }} попыт.</span>
+        <span><EyeIcon />{{ SHOW_ANSWERS_LABELS[assignment.show_answers] }}</span>
       </div>
       <p v-if="assignment.description" class="description">{{ assignment.description }}</p>
 
       <div class="toolbar">
-        <button class="btn btn--ghost btn--sm" type="button" @click="remind">🔔 Напомнить</button>
-        <button class="btn btn--ghost btn--sm" type="button" @click="showSettings = true">⚙️ Настройки</button>
-        <button class="btn btn--ghost btn--sm" type="button" @click="exportCsv">⬇️ CSV</button>
+        <button class="btn btn--ghost btn--sm" type="button" @click="remind"><BellIcon />Напомнить</button>
+        <button class="btn btn--ghost btn--sm" type="button" @click="showSettings = true"><SettingsIcon />Настройки</button>
+        <button class="btn btn--ghost btn--sm" type="button" @click="exportCsv"><DownloadIcon />CSV</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="toggleStatus">
-          {{ assignment.status === 'active' ? '🔒 Закрыть' : '🔓 Открыть' }}
+          <LockIcon v-if="assignment.status === 'active'" /><UnlockIcon v-else />{{ assignment.status === 'active' ? 'Закрыть' : 'Открыть' }}
         </button>
-        <button class="btn btn--danger btn--sm" type="button" @click="remove">🗑</button>
+        <button class="btn btn--danger btn--sm" type="button" @click="remove" title="Удалить"><TrashIcon /></button>
       </div>
 
       <!-- ── Сводка ── -->
@@ -235,11 +251,11 @@ function back() {
       </section>
 
       <!-- ── Вкладки ── -->
-      <div class="tabs" role="tablist">
-        <button type="button" class="tabs__item" :class="{ active: tab === 'students' }" @click="tab = 'students'">
+      <div class="ui-segmented tabs" role="tablist">
+        <button type="button" class="ui-segmented__item tabs__item" :class="{ active: tab === 'students' }" @click="tab = 'students'">
           Ученики
         </button>
-        <button type="button" class="tabs__item" :class="{ active: tab === 'questions' }" @click="tab = 'questions'">
+        <button type="button" class="ui-segmented__item tabs__item" :class="{ active: tab === 'questions' }" @click="tab = 'questions'">
           Вопросы и карта ответов
         </button>
       </div>
@@ -276,7 +292,7 @@ function back() {
             <b>{{ formatScore(s.best_score) }}</b>
             <span v-if="s.total_count != null">{{ s.correct_count ?? 0 }}/{{ s.total_count }}</span>
           </div>
-          <span class="row__arrow">›</span>
+          <ArrowRight class="row__arrow" />
         </button>
       </template>
 
@@ -284,7 +300,7 @@ function back() {
       <template v-else>
         <div v-if="!matrix" class="skeleton" />
         <div v-else-if="!matrix.rows.some(r => Object.values(r.cells).some(v => v !== null))" class="empty">
-          <p class="empty__icon">🧩</p>
+          <p class="empty__icon"><GridIcon /></p>
           <p class="empty__text">Карта ответов появится, когда ученики начнут отвечать.</p>
         </div>
         <MatrixHeatmap v-else :matrix="matrix" @open-student="openStudent" />
@@ -306,9 +322,9 @@ function back() {
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  max-width: 820px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 20px 0 110px;
+  padding: 52px 0 24px;
   box-sizing: border-box;
 }
 
@@ -317,9 +333,12 @@ function back() {
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-xl;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
 
   &__back {
     width: 32px;
@@ -367,9 +386,12 @@ function back() {
   align-items: center;
   gap: 2px;
   padding: 14px 10px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
 
   &__value { font-size: 22px; font-weight: 800; color: $accent; line-height: 1.1; }
   &__label { font-size: 11px; color: $muted; text-align: center; }
@@ -388,9 +410,12 @@ function back() {
 
 .card {
   padding: 16px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-xl;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
 
   &__title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: $accent; }
 }
@@ -456,10 +481,13 @@ function back() {
   gap: 12px;
   width: 100%;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
   border: none;
-  border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -486,4 +514,13 @@ function back() {
 }
 
 .empty .btn { flex: none; margin-top: 8px; }
+
+.info span, .chip { svg { font-size: 15px; } }
+.info span { display: inline-flex; align-items: center; gap: 5px; }
+.toolbar :deep(svg), .toolbar svg { font-size: 16px; }
+.hero__back { width: 38px; height: 38px; flex-shrink: 0; }
+.tabs { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.tabs__item { flex: 0 0 auto; }
+.row__arrow { font-size: 18px; color: var(--c-muted); }
+.empty__icon svg { font-size: 40px; }
 </style>

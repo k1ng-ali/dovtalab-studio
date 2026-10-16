@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
+import SearchIcon from "@iconify-vue/solar/magnifer-linear"
+import ExamIcon from "@iconify-vue/solar/document-text-linear"
+import RepeatIcon from "@iconify-vue/solar/restart-linear"
+import UsersIcon from "@iconify-vue/solar/users-group-rounded-linear"
+import TargetIcon from "@iconify-vue/solar/target-linear"
 import Sheet from "./Sheet.vue"
 import * as api from "../api"
 import { fromLocalInput, fullName, MODE_LABELS, SHOW_ANSWERS_LABELS, toLocalInput } from "../format"
@@ -177,7 +182,7 @@ defineExpose({ setError: (text: string) => { error.value = text } })
 
     <!-- 1. Выбор квиза -->
     <div v-if="step === 'quiz'" class="picker">
-      <input v-model="query" class="input" placeholder="🔍 Поиск по названию или #коду" />
+      <input v-model="query" class="input" placeholder="Поиск по названию или #коду" />
 
       <template v-if="isOptionsLoading && !options.length">
         <div class="skeleton" v-for="i in 3" :key="i" />
@@ -209,7 +214,7 @@ defineExpose({ setError: (text: string) => { error.value = text } })
         </button>
 
         <div v-if="!options.length" class="empty">
-          <p class="empty__icon">🔍</p>
+          <p class="empty__icon"><SearchIcon /></p>
           <p class="empty__text">Ничего не найдено. Создайте свой тест во вкладке «Мои тесты».</p>
         </div>
       </template>
@@ -251,7 +256,7 @@ defineExpose({ setError: (text: string) => { error.value = text } })
         <div class="segmented">
           <button v-for="(label, key) in MODE_LABELS" :key="key" type="button" class="segmented__item"
                   :class="{ active: mode === key }" @click="mode = key">
-            {{ key === 'exam' ? '📝' : '🔁' }} {{ label }}
+            <ExamIcon v-if="key === 'exam'" /><RepeatIcon v-else /> {{ label }}
           </button>
         </div>
         <p class="field__hint">
@@ -310,11 +315,11 @@ defineExpose({ setError: (text: string) => { error.value = text } })
         <span class="field__label">Кому</span>
         <div class="segmented">
           <button type="button" class="segmented__item" :class="{ active: audience === 'all' }" @click="audience = 'all'">
-            👥 Всему классу ({{ members.length }})
+            <UsersIcon /> Всему классу ({{ members.length }})
           </button>
           <button type="button" class="segmented__item" :class="{ active: audience === 'selected' }"
                   @click="audience = 'selected'">
-            🎯 Выбранным
+            <TargetIcon /> Выбранным
           </button>
         </div>
         <div v-if="audience === 'selected'" class="students">

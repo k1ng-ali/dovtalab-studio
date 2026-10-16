@@ -103,9 +103,9 @@ function rateClass(rate: number | null) {
 
 .scroll {
   overflow-x: auto;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-bg);
   border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
 }
 
 .grid {
@@ -149,9 +149,9 @@ function rateClass(rate: number | null) {
   font-size: 12px;
   font-weight: 700;
 
-  &--ok { background: rgba(16, 185, 129, 0.75); color: #fff; }
-  &--bad { background: rgba(239, 68, 68, 0.75); color: #fff; }
-  &--none { background: rgba(0, 0, 0, 0.05); }
+  &--ok { background: var(--c-correct); color: #fff; }
+  &--bad { background: var(--c-wrong); color: #fff; }
+  &--none { background: rgba(23, 46, 74, 0.06); }
 }
 
 .legend .cell { width: 18px; height: 18px; font-size: 10px; }
@@ -162,15 +162,15 @@ function rateClass(rate: number | null) {
   padding-top: 4px !important;
 
   &--low { color: $red; }
-  &--mid { color: #b45309; }
-  &--high { color: #059669; }
+  &--mid { color: var(--c-warning-text); }
+  &--high { color: var(--c-correct); }
 }
 
 .questions {
   padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-bg);
   border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
 
   &__title { margin: 0 0 8px; font-size: 14px; color: $accent; }
 }

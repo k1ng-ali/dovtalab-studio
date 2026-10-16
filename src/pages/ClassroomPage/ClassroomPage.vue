@@ -9,7 +9,17 @@ import AnalyticsTab from "@/features/classroom/components/AnalyticsTab.vue"
 import AssignModal from "@/features/classroom/components/AssignModal.vue"
 import InviteModal from "@/features/classroom/components/InviteModal.vue"
 import ClassroomFormModal from "@/features/classroom/components/ClassroomFormModal.vue"
-import { apiError, fullName, gradientFor, initials } from "@/features/classroom/format"
+import { apiError, fullName, initials } from "@/features/classroom/format"
+import { subjectTint } from "@/shared/lib/subjectTint.ts"
+import BackIcon from "@iconify-vue/solar/alt-arrow-left-linear"
+import SearchIcon from "@iconify-vue/solar/magnifer-linear"
+import UsersIcon from "@iconify-vue/solar/users-group-rounded-linear"
+import LinkIcon from "@iconify-vue/solar/link-linear"
+import AddIcon from "@iconify-vue/solar/add-circle-linear"
+import MoreIcon from "@iconify-vue/solar/menu-dots-linear"
+import EditIcon from "@iconify-vue/solar/pen-new-square-linear"
+import ArchiveIcon from "@iconify-vue/solar/archive-linear"
+import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
 import { useMessage } from "@/shared/alerts/useMessage"
 import type { AssignmentCreate, ClassroomCreate, ClassroomMember } from "@/features/classroom/types"
 
@@ -133,52 +143,52 @@ function openAssignment(id: number) {
 <template>
   <div class="page">
 
-    <div v-if="notFound" class="empty">
-      <p class="empty__icon">🔍</p>
-      <p class="empty__title">Класс не найден</p>
-      <router-link :to="{ name: 'classrooms' }" class="btn btn--ghost">К списку классов</router-link>
+    <div v-if="notFound" class="ui-empty ui-card">
+      <SearchIcon class="ui-empty__icon" />
+      <p class="ui-empty__title">Класс не найден</p>
+      <router-link :to="{ name: 'classrooms' }" class="ui-btn ui-btn--secondary">К списку классов</router-link>
     </div>
 
     <template v-else>
       <!-- ── Шапка класса ── -->
-      <div class="hero">
-        <button class="hero__back" type="button" @click="router.push({ name: 'classrooms' })">‹</button>
-        <div class="hero__icon" :style="{ background: gradientFor(classroom_id) }">
+      <section class="hero ui-card">
+        <button class="ui-icon-btn hero__back" type="button" title="К классам" @click="router.push({ name: 'classrooms' })"><BackIcon /></button>
+        <span class="hero__tile" :style="{ background: subjectTint(classroom_id).bg, color: subjectTint(classroom_id).color }">
           {{ current ? initials(current.title) : '' }}
-        </div>
+        </span>
         <div class="hero__body">
           <h1 class="hero__title">{{ current?.title ?? '…' }}</h1>
           <p class="hero__sub">
             <span v-if="current?.is_archived" class="chip chip--closed">архив</span>
             <template v-if="current">
-              👥 {{ current.students_count }} · код <b>{{ current.join_code }}</b>
-              <template v-if="!current.join_enabled"> (закрыт)</template>
+              <span class="hero__meta"><UsersIcon />{{ current.students_count }}</span>
+              <span class="hero__code">#{{ current.join_code }}</span>
+              <span v-if="!current.join_enabled" class="chip chip--closed">вход закрыт</span>
             </template>
           </p>
         </div>
-        <div class="hero__menu">
-          <button class="icon-btn" type="button" aria-label="Меню класса" @click="showMenu = !showMenu">⋯</button>
-          <div v-if="showMenu" class="menu" @mouseleave="showMenu = false">
-            <button type="button" @click="showEdit = true; showMenu = false">✏️ Редактировать</button>
-            <button type="button" @click="toggleArchive">{{ current?.is_archived ? '♻️ Из архива' : '🗄 В архив' }}</button>
-            <button type="button" class="menu__danger" @click="removeClassroom">🗑 Удалить</button>
+        <div class="hero__actions">
+          <button class="ui-btn ui-btn--secondary ui-btn--sm hero__invite" type="button" @click="showInvite = true"><LinkIcon />Пригласить</button>
+          <button class="ui-btn ui-btn--primary ui-btn--sm" type="button" :disabled="current?.is_archived" @click="openAssign()">
+            <AddIcon />Назначить тест
+          </button>
+          <div class="hero__menu">
+            <button class="ui-icon-btn hero__more" type="button" aria-label="Меню класса" @click="showMenu = !showMenu"><MoreIcon /></button>
+            <div v-if="showMenu" class="menu" @mouseleave="showMenu = false">
+              <button type="button" @click="showEdit = true; showMenu = false"><EditIcon />Редактировать</button>
+              <button type="button" @click="toggleArchive"><ArchiveIcon />{{ current?.is_archived ? 'Вернуть из архива' : 'В архив' }}</button>
+              <button type="button" class="menu__danger" @click="removeClassroom"><TrashIcon />Удалить</button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <p v-if="current?.description" class="description">{{ current.description }}</p>
 
-      <div class="actions">
-        <button class="btn btn--primary" type="button" :disabled="current?.is_archived" @click="openAssign()">
-          + Назначить тест
-        </button>
-        <button class="btn btn--ghost" type="button" @click="showInvite = true">🔗 Пригласить</button>
-      </div>
-
       <!-- ── Вкладки ── -->
-      <div class="tabs" role="tablist">
-        <button v-for="t in tabs" :key="t.key" type="button" role="tab" class="tabs__item"
-                :class="{ active: tab === t.key }" @click="tab = t.key">
+      <div class="ui-segmented tabs" role="tablist">
+        <button v-for="t in tabs" :key="t.key" type="button" role="tab" class="ui-segmented__item tabs__item"
+                :class="{ active: tab === t.key }" :aria-selected="tab === t.key" @click="tab = t.key">
           {{ t.label }}<span v-if="t.count" class="tabs__count">{{ t.count }}</span>
         </button>
       </div>
@@ -205,179 +215,146 @@ function openAssignment(id: number) {
 </template>
 
 <style scoped lang="scss">
-@use "@/shared/styles/tokens" as *;
 @use "@/features/classroom/components/form" as *;
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  max-width: 760px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 20px 0 110px;
-  box-sizing: border-box;
+  padding-top: 52px;
+
+  @media (min-width: 1024px) { padding-top: 56px; }
 }
 
 .hero {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  border-radius: $r-xl;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 18px;
 
-  &__back {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border: none;
-    background: $bg-subtle;
-    border-radius: 50%;
-    font-size: 22px;
-    line-height: 1;
-    color: $accent;
-    cursor: pointer;
-  }
+  &__back { width: 40px; height: 40px; }
 
-  &__icon {
-    width: 46px;
-    height: 46px;
-    flex-shrink: 0;
-    border-radius: 14px;
-    color: #fff;
-    font-weight: 800;
+  &__tile {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 800;
   }
 
-  &__body { flex: 1; min-width: 0; }
+  &__body { flex: 1; min-width: 180px; }
+
   &__title {
     margin: 0;
-    font-size: 19px;
+    font-size: var(--fs-h1);
     font-weight: 800;
-    color: $accent;
+    color: var(--c-navy-900);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
   &__sub {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: $muted;
+    margin: 4px 0 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
-
-    b { font-family: ui-monospace, Menlo, monospace; color: $teal; }
+    font-size: 13px;
+    color: var(--c-muted);
   }
 
-  &__menu { position: relative; }
-}
+  &__meta { display: inline-flex; align-items: center; gap: 5px; svg { font-size: 15px; } }
 
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid $border;
-  background: $card;
-  cursor: pointer;
-  font-size: 18px;
-  color: $accent;
+  &__code {
+    padding: 2px 10px;
+    border-radius: var(--r-pill);
+    background: var(--c-teal-tint);
+    color: var(--c-teal-600);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &__actions { display: flex; align-items: center; gap: 8px; }
+  &__menu { position: relative; }
+  &__more { width: 38px; height: 38px; font-size: 20px; }
+
+  @media (max-width: 640px) {
+    &__actions { width: 100%; }
+    &__actions .ui-btn--primary { flex: 1; }
+  }
 }
 
 .menu {
   position: absolute;
   right: 0;
-  top: 42px;
+  top: 46px;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  min-width: 180px;
+  min-width: 210px;
   padding: 6px;
-  background: $card;
-  border-radius: $r-md;
-  box-shadow: $shadow-lg;
+  background: rgba(250, 252, 253, 0.97);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
 
   button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 10px 12px;
     border: none;
     background: none;
-    border-radius: $r-sm;
+    border-radius: 12px;
     text-align: left;
     font-family: inherit;
     font-size: 14px;
-    color: $text;
+    color: var(--c-ink);
     cursor: pointer;
 
-    &:hover { background: $bg-subtle; }
+    svg { font-size: 18px; color: var(--c-muted); }
+    &:hover { background: rgba(23, 46, 74, 0.05); }
   }
 
-  &__danger { color: $red !important; }
+  &__danger { color: var(--c-danger) !important; svg { color: var(--c-danger) !important; } }
 }
 
 .description {
   margin: 0;
   padding: 0 6px;
-  font-size: 13px;
-  color: $text-2;
+  font-size: 14px;
+  color: var(--c-ink-2);
   white-space: pre-line;
 }
 
-.actions {
-  display: flex;
-  gap: 10px;
-
-  .btn--ghost { flex: 0 0 auto; }
-}
-
 .tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 30px;
-  box-shadow: inset 0 0 0 1px $border;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
 
-  &__item {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 9px 10px;
-    border: none;
-    border-radius: 30px;
-    background: transparent;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: $muted;
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &.active {
-      background: $card;
-      color: $accent;
-      box-shadow: $shadow-sm;
-    }
-  }
+  &__item { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 
   &__count {
     min-width: 18px;
-    padding: 1px 6px;
-    border-radius: 10px;
-    background: $teal-soft;
-    color: $accent;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    background: rgba(35, 73, 112, 0.08);
     font-size: 11px;
+    font-weight: 700;
   }
 }
-
-.empty .btn { flex: none; margin-top: 8px; }
 
 .fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }

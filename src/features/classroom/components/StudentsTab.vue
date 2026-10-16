@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import WaveIcon from "@iconify-vue/solar/user-plus-linear"
+import TaskIcon from "@iconify-vue/solar/document-text-linear"
+import RemoveIcon from "@iconify-vue/solar/user-minus-linear"
 import { formatDate, formatScore, fullName, gradientFor, initials, scoreColor } from "../format"
 import type { ClassroomMember } from "../types"
 
@@ -37,7 +40,7 @@ const list = computed(() => {
     </template>
 
     <div v-else-if="!members.length" class="empty">
-      <p class="empty__icon">👋</p>
+      <p class="empty__icon"><WaveIcon /></p>
       <p class="empty__title">В классе пока никого</p>
       <p class="empty__text">Отправьте ученикам ссылку-приглашение или код класса.</p>
       <button class="btn btn--primary" type="button" @click="emit('invite')">Пригласить</button>
@@ -45,7 +48,7 @@ const list = computed(() => {
 
     <template v-else>
       <div class="toolbar">
-        <input v-model="query" class="input" placeholder="🔍 Поиск ученика" />
+        <input v-model="query" class="input" placeholder="Поиск ученика" />
         <div class="segmented">
           <button type="button" class="segmented__item" :class="{ active: sort === 'name' }" @click="sort = 'name'">А–Я</button>
           <button type="button" class="segmented__item" :class="{ active: sort === 'score' }" @click="sort = 'score'">Балл</button>
@@ -72,8 +75,8 @@ const list = computed(() => {
           </span>
         </div>
         <div class="student__actions">
-          <button class="icon-btn" type="button" title="Назначить тест лично" @click="emit('assign', m.user_id)">📝</button>
-          <button class="icon-btn icon-btn--danger" type="button" title="Исключить из класса" @click="emit('remove', m)">✕</button>
+          <button class="icon-btn" type="button" title="Назначить тест лично" @click="emit('assign', m.user_id)"><TaskIcon /></button>
+          <button class="icon-btn icon-btn--danger" type="button" title="Исключить из класса" @click="emit('remove', m)"><RemoveIcon /></button>
         </div>
       </div>
       <p v-if="!list.length" class="hint">Никого не найдено.</p>
@@ -102,9 +105,12 @@ const list = computed(() => {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
 
   &__body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
   &__name { font-size: 14px; font-weight: 600; color: $text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -119,20 +125,25 @@ const list = computed(() => {
 }
 
 .icon-btn {
-  width: 32px;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1.5px solid $border;
-  background: $card;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 18px;
   color: $muted;
   transition: all 0.15s;
 
-  &:hover { border-color: $teal-border; }
-  &--danger:hover { border-color: rgba(239, 68, 68, 0.35); color: $red; background: $red-soft; }
+  &:hover { background: rgba(35, 73, 112, 0.08); color: var(--c-navy-900); }
+  &--danger:hover { color: var(--c-danger); background: var(--c-danger-tint); }
 }
 
 .hint { margin: 0; font-size: 13px; color: $muted; text-align: center; }
 .empty .btn { flex: none; margin-top: 8px; }
+
+.empty__icon svg { font-size: 40px; }
 </style>

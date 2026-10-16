@@ -49,10 +49,13 @@ const emit = defineEmits<{
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
+  padding: 0 8px calc(var(--sab) + 8px);
+  box-sizing: border-box;
+  background: rgba(15, 27, 45, 0.38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 
-  @media (min-width: 641px) { align-items: center; }
+  @media (min-width: 641px) { align-items: center; padding: 24px; }
 }
 
 .sheet__panel {
@@ -60,15 +63,19 @@ const emit = defineEmits<{
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: $bg;
-  max-height: 92dvh;
-  border-radius: 24px 24px 0 0;
+  background: rgba(250, 252, 253, 0.96);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--shadow-pop);
+  max-height: 90dvh;
+  border-radius: var(--r-xl);
   padding-top: 12px;
 
   @media (min-width: 641px) {
     max-width: 520px;
     max-height: 88vh;
-    border-radius: 20px;
+    border-radius: var(--r-xl);
     padding-top: 18px;
   }
 
@@ -81,7 +88,7 @@ const emit = defineEmits<{
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(23, 46, 74, 0.18);
   margin: 0 auto 10px;
 
   @media (min-width: 641px) { display: none; }
@@ -97,26 +104,26 @@ const emit = defineEmits<{
 
 .sheet__title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: $accent;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--c-navy-900);
 }
 
 .sheet__close {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1.5px solid $border-md;
-  background: $bg-subtle;
-  color: $muted;
+  border: none;
+  background: rgba(35, 73, 112, 0.08);
+  color: var(--c-navy-900);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s;
 
-  &:hover { background: $red-soft; border-color: rgba(239, 68, 68, 0.35); color: $red; }
+  &:hover { background: rgba(35, 73, 112, 0.14); }
 }
 
 .sheet__body {
@@ -129,7 +136,7 @@ const emit = defineEmits<{
 .sheet__footer {
   display: flex;
   gap: 10px;
-  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  padding: 12px 20px 16px;
   border-top: 1px solid $border;
 }
 

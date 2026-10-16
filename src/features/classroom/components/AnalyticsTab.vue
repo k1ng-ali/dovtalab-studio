@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import ChartIcon from "@iconify-vue/solar/pie-chart-2-linear"
+import WarnIcon from "@iconify-vue/solar/danger-triangle-linear"
 import { formatDate, formatScore, gradientFor, initials, RISK_LABELS } from "../format"
 import type { ClassroomAnalytics, StudentAnalyticsRow } from "../types"
 
@@ -38,7 +40,7 @@ function trendIcon(trend: number | null) {
     </template>
 
     <div v-else-if="!data || !data.summary.assignments" class="empty">
-      <p class="empty__icon">📊</p>
+      <p class="empty__icon"><ChartIcon /></p>
       <p class="empty__title">Пока нечего анализировать</p>
       <p class="empty__text">Аналитика появится после первого задания и первых сданных работ.</p>
     </div>
@@ -88,7 +90,7 @@ function trendIcon(trend: number | null) {
 
       <!-- ── Зона риска ── -->
       <section v-if="atRisk.length" class="card card--risk">
-        <h3 class="card__title">⚠️ Требуют внимания ({{ atRisk.length }})</h3>
+        <h3 class="card__title card__title--warn"><WarnIcon />Требуют внимания ({{ atRisk.length }})</h3>
         <div v-for="s in atRisk" :key="s.user_id" class="risk">
           <div class="avatar" :style="{ background: gradientFor(s.user_id) }">
             <img v-if="s.avatar_url" :src="s.avatar_url" alt="" />
@@ -186,9 +188,12 @@ function trendIcon(trend: number | null) {
   align-items: center;
   gap: 2px;
   padding: 14px 10px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-lg;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
 
   &__value { font-size: 24px; font-weight: 800; color: $accent; line-height: 1.1; }
   &__label { font-size: 11px; color: $muted; text-align: center; }
@@ -196,13 +201,17 @@ function trendIcon(trend: number | null) {
 
 .card {
   padding: 16px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: $r-xl;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
 
   &--risk { border: 1.5px solid rgba(245, 158, 11, 0.35); }
 
   &__title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: $accent; }
+  &__title--warn { display: flex; align-items: center; gap: 8px; svg { font-size: 18px; color: var(--c-warning-text); } }
   &__hint { margin: -6px 0 10px; font-size: 12px; color: $muted; }
 }
 
@@ -333,4 +342,6 @@ function trendIcon(trend: number | null) {
   font-size: 12px;
   color: $text-2;
 }
+
+.empty__icon svg { font-size: 40px; }
 </style>

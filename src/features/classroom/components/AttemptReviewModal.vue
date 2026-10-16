@@ -108,8 +108,8 @@ function answerText(item: AnswerReviewItem, a: AnswerPayload | null) {
   border-radius: $r-md;
   border-left: 4px solid transparent;
 
-  &--ok { border-left-color: var(--c-success); }
-  &--bad { border-left-color: $red; }
+  &--ok { border-left-color: var(--c-correct); }
+  &--bad { border-left-color: var(--c-wrong); }
   &--none { border-left-color: rgba(0, 0, 0, 0.1); }
 
   &__head { display: flex; justify-content: space-between; }
@@ -124,7 +124,7 @@ function answerText(item: AnswerReviewItem, a: AnswerPayload | null) {
     color: $text-2;
 
     span { color: $muted; }
-    &--correct { color: #059669; }
+    &--correct { color: var(--c-correct); }
   }
 }
 </style>

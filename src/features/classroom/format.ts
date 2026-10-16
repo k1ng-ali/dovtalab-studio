@@ -36,11 +36,11 @@ export const RISK_LABELS: Record<RiskReason, string> = {
 
 const GRADIENTS = [
     "linear-gradient(135deg, #0F7A80, #1E3F63)",
-    "linear-gradient(135deg, #f59e0b, #ef4444)",
-    "linear-gradient(135deg, #8b5cf6, #3b82f6)",
-    "linear-gradient(135deg, #10b981, #0ea5e9)",
-    "linear-gradient(135deg, #ec4899, #8b5cf6)",
-    "linear-gradient(135deg, #f97316, #eab308)",
+    "linear-gradient(135deg, #2F5D8A, #1E3F63)",
+    "linear-gradient(135deg, #6A55A3, #3F3473)",
+    "linear-gradient(135deg, #1F8A5B, #13603F)",
+    "linear-gradient(135deg, #C66A2B, #8E4515)",
+    "linear-gradient(135deg, #3E7F9E, #24536B)",
 ]
 
 export const gradientFor = (id: number) => GRADIENTS[id % GRADIENTS.length]

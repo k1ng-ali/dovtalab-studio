@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import TaskIcon from "@iconify-vue/solar/document-text-linear"
+import TargetIcon from "@iconify-vue/solar/target-linear"
 import { dueLabel, formatDateTime, formatScore, MODE_LABELS, scoreColor } from "../format"
 import type { Assignment } from "../types"
 
@@ -29,7 +31,7 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
     </template>
 
     <div v-else-if="!active.length && !closed.length" class="empty">
-      <p class="empty__icon">📝</p>
+      <p class="empty__icon"><TaskIcon /></p>
       <p class="empty__title">Заданий пока нет</p>
       <p class="empty__text">Назначьте тест — ученики получат уведомление и увидят задание в приложении.</p>
       <button class="btn btn--primary" type="button" @click="emit('assign')">Назначить тест</button>
@@ -39,7 +41,7 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
       <button v-for="a in active" :key="a.id" class="a-card" type="button" @click="emit('open', a.id)">
         <div class="a-card__top">
           <span class="chip">{{ MODE_LABELS[a.mode] }}</span>
-          <span v-if="a.audience === 'selected'" class="chip chip--in_progress">🎯 {{ a.assigned_count }} уч.</span>
+          <span v-if="a.audience === 'selected'" class="chip chip--in_progress"><TargetIcon />{{ a.assigned_count }} уч.</span>
           <span v-if="notStartedYet(a)" class="chip chip--not_started">с {{ formatDateTime(a.starts_at) }}</span>
           <span class="a-card__due" :class="{ 'a-card__due--over': isOverdue(a) }">⏰ {{ dueLabel(a.due_at) }}</span>
         </div>
@@ -93,10 +95,13 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
   gap: 6px;
   width: 100%;
   padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: $r-xl;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -147,4 +152,6 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
 }
 
 .empty .btn { flex: none; margin-top: 8px; }
+
+.empty__icon svg { font-size: 40px; }
 </style>
