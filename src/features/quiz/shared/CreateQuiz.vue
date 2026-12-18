@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Создание теста: название, описание, лимит времени. Вопросы добавляются уже на странице теста.
+// Создание теста: название, описание, язык, лимит времени. Вопросы добавляются уже на странице теста.
 import { reactive, ref } from "vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuizOut } from "@/features/quiz/types.ts"
@@ -7,6 +7,8 @@ import { useRouter } from "vue-router"
 import BackIcon from "@iconify-vue/solar/alt-arrow-left-linear"
 import TimerIcon from "@iconify-vue/solar/stopwatch-linear"
 import AddIcon from "@iconify-vue/solar/add-circle-linear"
+import LangIcon from "@iconify-vue/solar/global-linear"
+import { QUIZ_LANGUAGES } from "@/features/quiz/languages.ts"
 import {useMessage} from "@/shared/alerts/useMessage.ts";
 const messageStore = useMessage();
 
@@ -19,9 +21,10 @@ const form = reactive<QuizOut>({
   title:       "",
   description: "",
   time_limit:  0,
+  language:    null,
 })
 
-const isValid = () => form.title.trim() && form.description.trim()
+const isValid = () => form.title.trim() && form.description.trim() && form.language
 
 async function submit() {
   if (!isValid() || loading.value) return
@@ -99,6 +102,20 @@ const presets = [
         />
         <span class="cq__counter">{{ form.description.length }}/500</span>
       </label>
+
+      <div class="cq__field">
+        <span class="cq__label"><LangIcon /> Язык вопросов <span class="cq__req">*</span></span>
+        <div class="cq__presets">
+          <button
+              v-for="l in QUIZ_LANGUAGES" :key="l.value"
+              type="button"
+              class="cq__preset"
+              :class="{ active: form.language === l.value }"
+              :disabled="loading"
+              @click="form.language = l.value"
+          >{{ l.label }}</button>
+        </div>
+      </div>
 
       <div class="cq__field">
         <span class="cq__label"><TimerIcon /> Лимит времени <span class="cq__optional">необязательно</span></span>

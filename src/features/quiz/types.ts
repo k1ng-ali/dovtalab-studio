@@ -1,3 +1,5 @@
+import type { QuizLanguage } from "@/features/quiz/languages.ts"
+
 // ─── Statuses ─────────────────────────────────────────────────────────────────
 
 export type ContentStatus = "draft" | "moderating" | "published" | "archived"
@@ -47,6 +49,7 @@ export interface QuizOut {
     title: string
     description: string
     time_limit: number
+    language?: QuizLanguage | null
 }
 
 export interface QuizUpdateOut extends QuizOut {
@@ -90,6 +93,7 @@ export interface QuizIn {
     title: string
     description: string
     time_limit: number
+    language?: QuizLanguage | null
     status?: ContentStatus
     contexts?: ContextIn[]
     created_at: string

@@ -11,6 +11,7 @@ import EmptyIcon from "@iconify-vue/solar/notebook-linear"
 import StatusBadge from "@/features/quiz/shared/StatusBadge.vue"
 import { subjectInitials, subjectTint } from "@/shared/lib/subjectTint.ts"
 import type { ContentStatus } from "@/features/quiz/types"
+import { QUIZ_LANGUAGES } from "@/features/quiz/languages.ts"
 
 const quizStore = useMyQuiz()
 const { quizzes } = storeToRefs(quizStore)
@@ -120,6 +121,7 @@ function goToQuiz(id: number) {
         <p class="quiz-card__desc" v-if="quiz.description">{{ quiz.description }}</p>
         <div class="quiz-card__foot">
           <span class="quiz-card__hash">#{{ quiz.hash_code }}</span>
+          <span v-if="quiz.language" class="quiz-card__lang">{{ QUIZ_LANGUAGES.find(l => l.value === quiz.language)?.short }}</span>
           <span class="quiz-card__date">{{ formatDate(quiz.created_at) }}</span>
           <ArrowRight class="quiz-card__arrow" />
         </div>
@@ -286,6 +288,7 @@ function goToQuiz(id: number) {
   }
 
   &__hash { font-family: ui-monospace, monospace; font-weight: 600; color: var(--c-teal-600); }
+  &__lang { padding: 2px 7px; border-radius: var(--r-pill); background: rgba(23, 46, 74, 0.06); font-size: 11px; font-weight: 700; color: var(--c-ink-2); }
   &__date { margin-left: auto; }
   &__arrow { font-size: 18px; }
 }

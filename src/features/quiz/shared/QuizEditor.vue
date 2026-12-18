@@ -3,6 +3,8 @@ import { ref, reactive } from "vue"
 import { useQuiz } from "@/features/quiz/store.ts"
 import type { QuizIn } from "@/features/quiz/types.ts"
 import TimerIcon from "@iconify-vue/solar/stopwatch-linear"
+import LangIcon from "@iconify-vue/solar/global-linear"
+import { QUIZ_LANGUAGES } from "@/features/quiz/languages.ts"
 
 const props = defineProps<{ quiz: QuizIn }>()
 
@@ -19,6 +21,7 @@ const form = reactive({
   title:       props.quiz.title,
   description: props.quiz.description,
   time_limit:  props.quiz.time_limit,
+  language:    props.quiz.language ?? null,
 })
 
 const presets = [
@@ -46,6 +49,7 @@ async function submit() {
       title:       form.title.trim(),
       description: form.description.trim(),
       time_limit:  form.time_limit,
+      ...(form.language ? { language: form.language } : {}),
     })
     emit("saved", updated)
   } catch (e: any) {
@@ -84,6 +88,20 @@ async function submit() {
           maxlength="500"
       />
     </label>
+
+    <div class="qed__field">
+      <span class="qed__label"><LangIcon /> Язык вопросов</span>
+      <div class="qed__presets">
+        <button
+            v-for="l in QUIZ_LANGUAGES" :key="l.value"
+            type="button"
+            class="qed__preset"
+            :class="{ active: form.language === l.value }"
+            :disabled="loading"
+            @click="form.language = l.value"
+        >{{ l.label }}</button>
+      </div>
+    </div>
 
     <div class="qed__field">
       <span class="qed__label"><TimerIcon /> Лимит времени <span class="qed__optional">необязательно</span></span>

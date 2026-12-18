@@ -9,6 +9,8 @@ import ByEdit from '@iconify-vue/solar/pen-new-square-linear'
 import BackIcon from '@iconify-vue/solar/alt-arrow-left-linear'
 import CalendarIcon from '@iconify-vue/solar/calendar-linear'
 import TimerIcon from '@iconify-vue/solar/stopwatch-linear'
+import LangIcon from '@iconify-vue/solar/global-linear'
+import { quizLanguageLabel } from '@/features/quiz/languages.ts'
 import PendingIcon from '@iconify-vue/solar/clock-circle-linear'
 import RejectedIcon from '@iconify-vue/solar/close-circle-linear'
 import SendIcon from '@iconify-vue/solar/plain-linear'
@@ -142,6 +144,7 @@ async function submitForModeration() {
         <StatusBadge :status="quiz.status" />
         <span class="ui-chip"><CalendarIcon />{{ formatDate(quiz.created_at) }}</span>
         <span class="ui-chip" :class="{ 'ui-chip--teal': quiz.time_limit > 0 }"><TimerIcon />{{ formatTime(quiz.time_limit) }}</span>
+        <span class="ui-chip" :class="{ 'ui-chip--teal': quiz.language }"><LangIcon />{{ quizLanguageLabel(quiz.language) }}</span>
       </div>
 
       <!-- ── Модерация (статус «опубликован» уже показан чипом) ── -->
