@@ -10,7 +10,7 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     }
   },
-  base: './', // <--- обязательно с /
+  base: '/', // не './': иначе при обновлении вложенной страницы (404.html) файлы ищутся рядом с ней
   build: {
     outDir: 'dist',
   },

@@ -17,6 +17,14 @@ const { isTelegramEnv, getInitData } = useTelegramEnv()
 
 const authStore = useAuthStore()
 const router = useRouter()
+
+// Адрес, с которым открыли студию: пока вход не восстановлен, гвард уводит с него на /auth.
+// Без hash: в Telegram в нём лежат данные входа.
+const start = router.resolve(router.options.history.location)
+const startPath = ['auth', 'creator-required'].includes(String(start.name))
+    ? '/'
+    : { path: start.path, query: start.query }
+
 // 'loading' | 'ok' | 'error'
 const appState = ref<'loading' | 'ok' | 'error' | 'auth'>('loading')
 
@@ -40,7 +48,7 @@ onMounted(async () => {
       authStore.status = 'authenticated'
       appState.value = 'ok'
       await user.fetchProfile()
-      await router.push('/')
+      await router.replace(startPath)
     } catch {
       appState.value = 'auth'
     }
@@ -86,7 +94,7 @@ onMounted(async () => {
   if (authStore.accessToken) {
     await user.fetchProfile()
     appState.value = 'ok'
-    await router.push('/')
+    await router.replace(startPath)
     return
   }
 
@@ -97,7 +105,7 @@ onMounted(async () => {
       await authStore.login(initData)
       await user.fetchProfile()
       appState.value = 'ok'
-      await router.push('/')
+      await router.replace(startPath)
     } catch {
       appState.value = 'error'
     }
@@ -109,7 +117,7 @@ onMounted(async () => {
     await authStore.refresh()
     await user.fetchProfile()
     appState.value = 'ok'
-    await router.push('/')
+    await router.replace(startPath)
     return
   } catch {
     appState.value = 'auth'  // показываем кнопку виджета
