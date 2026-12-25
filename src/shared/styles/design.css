@@ -90,9 +90,23 @@ html, body {
 
 body {
   color: var(--c-ink);
-  background-color: var(--c-ground);
+}
+
+/* Фон — отдельный неподвижный слой, а не background-attachment: fixed:
+   тот перерисовывает весь экран на каждом кадре прокрутки (тормозит на Android).
+   Цвет — на html: фон body закрыл бы слой с z-index: -1. */
+html { background-color: var(--c-ground); }
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
   background-image: var(--grad-ground);
-  background-attachment: fixed;
+  will-change: transform;
 }
 
 /* Иконки Solar (@iconify-vue) рендерятся без width/height — размер задаётся через font-size */
@@ -103,11 +117,15 @@ svg[viewBox="0 0 24 24"]:not([width]) {
   vertical-align: middle;
 }
 
-/* ── Стеклянная карточка ─────────────────────────────────────── */
+/* ── Стеклянная карточка ─────────────────────────────────────────
+   Карточки, плитки и ответы — полупрозрачные, но без backdrop-filter: под ними ровный фон,
+   размытия не видно, а на телефоне оно тормозит прокрутку. Размытие — только у плавающих
+   элементов (шапка, навигатор, листы).
+   position + isolation сохраняют то, что давал backdrop-filter: опору для absolute и свой слой. */
 .ui-card {
   background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  position: relative;
+  isolation: isolate;
   border: var(--glass-border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
@@ -242,8 +260,8 @@ svg[viewBox="0 0 24 24"]:not([width]) {
   padding: 5px;
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.5);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
+  position: relative;
+  isolation: isolate;
   border: var(--glass-border);
 }
 .ui-segmented__item {
@@ -303,8 +321,8 @@ svg[viewBox="0 0 24 24"]:not([width]) {
   padding: 14px 16px;
   border-radius: var(--r-md);
   background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  position: relative;
+  isolation: isolate;
   border: var(--glass-border);
   box-shadow: var(--shadow-card);
 }
@@ -458,8 +476,8 @@ svg[viewBox="0 0 24 24"]:not([width]) {
   box-sizing: border-box;
   border-radius: var(--r-md);
   background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  position: relative;
+  isolation: isolate;
   border: var(--glass-border);
   box-shadow: var(--shadow-card);
   cursor: pointer;
