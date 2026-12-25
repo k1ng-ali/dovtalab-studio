@@ -6,6 +6,7 @@ import { useClassroomStore } from "@/features/classroom/store"
 import AssignmentsTab from "@/features/classroom/components/AssignmentsTab.vue"
 import StudentsTab from "@/features/classroom/components/StudentsTab.vue"
 import AnalyticsTab from "@/features/classroom/components/AnalyticsTab.vue"
+import ForecastTab from "@/features/classroom/components/ForecastTab.vue"
 import AssignModal from "@/features/classroom/components/AssignModal.vue"
 import RemedialModal from "@/features/classroom/components/RemedialModal.vue"
 import InviteModal from "@/features/classroom/components/InviteModal.vue"
@@ -26,12 +27,12 @@ import type { Assignment, AssignmentCreate, ClassroomCreate, ClassroomMember, Re
 
 const props = defineProps<{ classroom_id: number }>()
 
-type Tab = 'assignments' | 'students' | 'analytics'
+type Tab = 'assignments' | 'students' | 'analytics' | 'forecast'
 
 const store = useClassroomStore()
 const {
-  current, members, analytics, activeAssignments, closedAssignments,
-  isMembersLoading, isAssignmentsLoading, isAnalyticsLoading, isSubmitting,
+  current, members, analytics, forecast, activeAssignments, closedAssignments,
+  isMembersLoading, isAssignmentsLoading, isAnalyticsLoading, isForecastLoading, isSubmitting,
 } = storeToRefs(store)
 const route = useRoute()
 const router = useRouter()
@@ -52,6 +53,7 @@ const tabs = computed(() => [
   { key: 'assignments' as Tab, label: 'Задания', count: activeAssignments.value.length },
   { key: 'students' as Tab, label: 'Ученики', count: current.value?.students_count ?? members.value.length },
   { key: 'analytics' as Tab, label: 'Аналитика', count: null },
+  { key: 'forecast' as Tab, label: 'ММТ', count: null },
 ])
 
 async function load() {
@@ -65,7 +67,17 @@ async function load() {
   }
   await Promise.all([store.fetchAssignments(props.classroom_id), store.fetchMembers(props.classroom_id)])
   if (tab.value === 'analytics') await store.fetchAnalytics(props.classroom_id)
+  if (tab.value === 'forecast') await loadForecast()
   if (route.query.invite) showInvite.value = true
+}
+
+async function loadForecast() {
+  if (current.value?.is_archived) return
+  try {
+    await store.fetchForecast(props.classroom_id)
+  } catch (e) {
+    msg.error(apiError(e, "Не удалось загрузить прогноз"))
+  }
 }
 
 onMounted(load)
@@ -75,6 +87,7 @@ watch(() => props.classroom_id, load)
 watch(tab, (t) => {
   router.replace({ query: { ...route.query, tab: t, invite: undefined } })
   if (t === 'analytics') store.fetchAnalytics(props.classroom_id)
+  if (t === 'forecast') loadForecast()
 })
 
 // ── Действия ─────────────────────────────────────────────────────────────────
@@ -129,6 +142,7 @@ async function toggleArchive() {
   if (!current.value) return
   await store.updateClassroom(props.classroom_id, { is_archived: !current.value.is_archived })
   msg.success(current.value.is_archived ? "Класс в архиве" : "Класс восстановлен")
+  if (tab.value === 'forecast') loadForecast()
 }
 
 async function removeClassroom() {
@@ -215,8 +229,10 @@ function openAssignment(id: number) {
         <StudentsTab v-else-if="tab === 'students'" key="s" :members="members" :loading="isMembersLoading"
                      @invite="showInvite = true" @assign="openAssign" @remove="removeStudent" />
         <!-- 3. Аналитика -->
-        <AnalyticsTab v-else key="an" :data="analytics" :loading="isAnalyticsLoading"
+        <AnalyticsTab v-else-if="tab === 'analytics'" key="an" :data="analytics" :loading="isAnalyticsLoading"
                       @open-assignment="openAssignment" @remedial="openRemedial" />
+        <!-- 4. Прогноз ММТ -->
+        <ForecastTab v-else key="f" :data="forecast" :loading="isForecastLoading" :archived="!!current?.is_archived" />
       </Transition>
     </template>
 

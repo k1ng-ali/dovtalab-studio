@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import * as api from "./api"
 import type {
     Assignment, AssignmentCreate, AssignmentUpdate, Classroom, ClassroomAnalytics, ClassroomCreate,
-    ClassroomMember, ClassroomUpdate,
+    ClassroomForecast, ClassroomMember, ClassroomUpdate,
 } from "./types"
 
 export const useClassroomStore = defineStore("classroom", () => {
@@ -13,11 +13,13 @@ export const useClassroomStore = defineStore("classroom", () => {
     const members      = ref<ClassroomMember[]>([])
     const assignments  = ref<Assignment[]>([])
     const analytics    = ref<ClassroomAnalytics | null>(null)
+    const forecast     = ref<ClassroomForecast | null>(null)
 
     const isLoading          = ref(false)
     const isMembersLoading   = ref(false)
     const isAssignmentsLoading = ref(false)
     const isAnalyticsLoading = ref(false)
+    const isForecastLoading  = ref(false)
     const isSubmitting       = ref(false)
 
     // ── Getters ───────────────────────────────────────────────────────────────
@@ -141,20 +143,32 @@ export const useClassroomStore = defineStore("classroom", () => {
         }
     }
 
+    async function fetchForecast(classroomId: number) {
+        isForecastLoading.value = true
+        try {
+            const { data } = await api.classroomForecast(classroomId)
+            // Пока шёл запрос, могли открыть другой класс
+            if (current.value?.id === classroomId) forecast.value = data
+        } finally {
+            isForecastLoading.value = false
+        }
+    }
+
     function resetCurrent() {
         current.value = null
         members.value = []
         assignments.value = []
         analytics.value = null
+        forecast.value = null
     }
 
     return {
-        classrooms, current, members, assignments, analytics,
-        isLoading, isMembersLoading, isAssignmentsLoading, isAnalyticsLoading, isSubmitting,
+        classrooms, current, members, assignments, analytics, forecast,
+        isLoading, isMembersLoading, isAssignmentsLoading, isAnalyticsLoading, isForecastLoading, isSubmitting,
         activeClassrooms, archivedClassrooms, activeAssignments, closedAssignments,
         fetchClassrooms, createClassroom, fetchClassroom, updateClassroom, regenerateCode, deleteClassroom,
         fetchMembers, removeMember,
         fetchAssignments, createAssignment, updateAssignment, deleteAssignment,
-        fetchAnalytics, resetCurrent,
+        fetchAnalytics, fetchForecast, resetCurrent,
     }
 })

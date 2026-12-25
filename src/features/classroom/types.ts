@@ -348,6 +348,37 @@ export interface RemedialProgress {
     }[]
 }
 
+// ── Прогноз ММТ ───────────────────────────────────────────────────────────────
+
+/** no_access — ученик не разрешил показывать прогноз, остальное о нём неизвестно. */
+export type ForecastStatus = "ready" | "few_answers" | "no_subjects" | "not_configured" | "no_access"
+
+export interface ForecastDirection {
+    direction_id: number
+    name_tg: string
+    name_ru: string
+    score: number | null
+    max_score: number                   // по учтённым предметам
+    full_score: number                  // по всем предметам направления
+}
+
+export interface ForecastStudent {
+    user_id: number
+    first_name: string | null
+    last_name: string | null
+    username: string | null
+    avatar_url: string | null
+    status: ForecastStatus
+    directions: ForecastDirection[]
+    subjects: { subject_id: number; name_tg: string; name_ru: string; accuracy: number | null }[]
+    weakest_subject_id: number | null
+}
+
+export interface ClassroomForecast {
+    min_answers: number
+    students: ForecastStudent[]
+}
+
 // ── Classroom analytics ───────────────────────────────────────────────────────
 
 export interface ClassroomSummary {

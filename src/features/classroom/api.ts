@@ -3,6 +3,7 @@ import type {
     Assignment, AssignmentCreate, AssignmentLesson, AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview,
     Classroom, ClassroomAnalytics, ClassroomCreate, ClassroomMember, ClassroomUpdate, QuizOption,
     RemedialCreate, RemedialPlan, RemedialPreview, RemedialProgress, RemedialSource,
+    ClassroomForecast,
 } from "./types"
 
 // ── Классы ────────────────────────────────────────────────────────────────────
@@ -87,3 +88,6 @@ export const exportCsv = (id: number) =>
 
 export const classroomAnalytics = (id: number) =>
     http.get<ClassroomAnalytics>(`/studio/classrooms/${id}/analytics`)
+
+export const classroomForecast = (id: number) =>
+    http.get<ClassroomForecast>(`/studio/classrooms/${id}/exam-forecast`)
