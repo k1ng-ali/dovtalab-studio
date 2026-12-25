@@ -241,6 +241,56 @@ export interface AttemptReview {
     items: AnswerReviewItem[]
 }
 
+// ── Разбор на уроке ───────────────────────────────────────────────────────────
+
+export interface LessonOption {
+    id: number
+    text: string
+    image_url: string | null
+    count: number
+    is_correct: boolean
+}
+
+export interface LessonPair {
+    left: string
+    right: string
+    correct: number
+}
+
+export interface LessonTextAnswer {
+    text: string
+    count: number
+    is_correct: boolean
+}
+
+export interface LessonQuestion {
+    question_id: number
+    number: number                  // номер в карте ответов
+    text: string
+    type: string
+    image_url: string | null
+    context: { id: number; title: string; text: string; rule?: string | null } | null
+    answered: number
+    correct: number
+    correct_rate: number | null
+    // Заполнены поля по типу вопроса
+    options: LessonOption[]
+    pairs: LessonPair[]
+    right_items: string[]           // вся правая колонка, вместе с лишними вариантами
+    text_answers: LessonTextAnswer[]
+    correct_text: string | null
+}
+
+export interface AssignmentLesson {
+    assignment_id: number
+    title: string
+    classroom_title: string | null
+    assigned: number
+    completed: number
+    pending: number                 // не сдали, но ещё могут
+    questions: LessonQuestion[]     // от сложных к простым
+}
+
 // ── Classroom analytics ───────────────────────────────────────────────────────
 
 export interface ClassroomSummary {

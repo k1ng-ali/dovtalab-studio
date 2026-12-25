@@ -15,6 +15,7 @@ import DownloadIcon from "@iconify-vue/solar/download-minimalistic-linear"
 import LockIcon from "@iconify-vue/solar/lock-keyhole-linear"
 import UnlockIcon from "@iconify-vue/solar/lock-keyhole-unlocked-linear"
 import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
+import LessonIcon from "@iconify-vue/solar/presentation-graph-linear"
 import ArrowRight from "@iconify-vue/solar/alt-arrow-right-linear"
 import { useRouter } from "vue-router"
 import * as api from "@/features/classroom/api"
@@ -207,6 +208,8 @@ function back() {
       <p v-if="assignment.description" class="description">{{ assignment.description }}</p>
 
       <div class="toolbar">
+        <button v-if="summary.completed || summary.in_progress" class="btn btn--primary btn--sm toolbar__lesson" type="button"
+                @click="router.push({ name: 'assignment-lesson', params: { assignment_id } })"><LessonIcon />Разобрать на уроке</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="remind"><BellIcon />Напомнить</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="showSettings = true"><SettingsIcon />Настройки</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="exportCsv"><DownloadIcon />CSV</button>
@@ -370,7 +373,13 @@ function back() {
 
 .description { margin: 0; padding: 0 6px; font-size: 13px; color: $text-2; white-space: pre-line; }
 
-.toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .toolbar__lesson { flex: none; }
+}
 
 .kpis {
   display: grid;

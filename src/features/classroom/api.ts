@@ -1,6 +1,6 @@
 import { http } from "@/shared/api/http"
 import type {
-    Assignment, AssignmentCreate, AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview,
+    Assignment, AssignmentCreate, AssignmentLesson, AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview,
     Classroom, ClassroomAnalytics, ClassroomCreate, ClassroomMember, ClassroomUpdate, QuizOption,
 } from "./types"
 
@@ -58,6 +58,9 @@ export const assignmentResults = (id: number) =>
 
 export const assignmentMatrix = (id: number) =>
     http.get<AssignmentMatrix>(`/studio/assignments/${id}/matrix`)
+
+export const assignmentLesson = (id: number) =>
+    http.get<AssignmentLesson>(`/studio/assignments/${id}/lesson`)
 
 export const studentAttempt = (id: number, user_id: number, attempt_id?: number) =>
     http.get<AttemptReview>(`/studio/assignments/${id}/students/${user_id}`, { params: { attempt_id } })

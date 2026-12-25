@@ -14,6 +14,7 @@ const CreatorRequiredPage = () => import("@/pages/CreatorRequiredPage/CreatorReq
 const ClassroomsPage = () => import("@/pages/ClassroomsPage/ClassroomsPage.vue")
 const ClassroomPage = () => import("@/pages/ClassroomPage/ClassroomPage.vue")
 const AssignmentPage = () => import("@/pages/AssignmentPage/AssignmentPage.vue")
+const LessonPage = () => import("@/pages/LessonPage/LessonPage.vue")
 
 const router = createRouter({
     history: createWebHistory(),
@@ -78,6 +79,14 @@ const router = createRouter({
             path: "/assignments/:assignment_id",
             name: "assignment",
             component: AssignmentPage,
+            props: route => ({ assignment_id: Number(route.params.assignment_id) }),
+            meta: { requiresAuth: true, requiresCreator: true },
+        },
+
+        {
+            path: "/assignments/:assignment_id/lesson",
+            name: "assignment-lesson",
+            component: LessonPage,
             props: route => ({ assignment_id: Number(route.params.assignment_id) }),
             meta: { requiresAuth: true, requiresCreator: true },
         },
