@@ -120,6 +120,9 @@ const API_ERRORS: Record<string, string> = {
     "due_at must be in the future": "Дедлайн должен быть в будущем",
     "Selected students are not in this classroom": "Выбранные ученики не состоят в классе",
     "Classroom is archived": "Класс в архиве",
+    "No mistakes to practice": "У выбранных учеников нет ошибок для отработки",
+    "Remedial question sets are fixed": "В отработке у каждого свой набор вопросов, изменить его нельзя",
+    "Topic not found": "Тема не найдена: возможно, темы квиза пересчитали",
     "Classroom limit reached": "Достигнут лимит классов",
     "Quiz is not available for assignment": "Этот квиз нельзя назначить",
 }

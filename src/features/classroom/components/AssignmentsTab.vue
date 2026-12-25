@@ -40,7 +40,7 @@ const notStartedYet = (a: Assignment) => !!a.starts_at && new Date(a.starts_at).
     <template v-else>
       <button v-for="a in active" :key="a.id" class="a-card" type="button" @click="emit('open', a.id)">
         <div class="a-card__top">
-          <span class="chip">{{ MODE_LABELS[a.mode] }}</span>
+          <span class="chip">{{ a.kind === 'remedial' ? 'Отработка' : MODE_LABELS[a.mode] }}</span>
           <span v-if="a.audience === 'selected'" class="chip chip--in_progress"><TargetIcon />{{ a.assigned_count }} уч.</span>
           <span v-if="notStartedYet(a)" class="chip chip--not_started">с {{ formatDateTime(a.starts_at) }}</span>
           <span class="a-card__due" :class="{ 'a-card__due--over': isOverdue(a) }">⏰ {{ dueLabel(a.due_at) }}</span>

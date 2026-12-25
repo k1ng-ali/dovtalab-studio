@@ -78,8 +78,12 @@ export interface AssignmentUpdate {
     student_ids?: number[]
 }
 
+export type AssignmentKind = "regular" | "remedial"
+
 export interface Assignment {
     id: number
+    kind: AssignmentKind
+    source_assignment_id: number | null     // из какого задания взяты ошибки
     classroom_id: number
     classroom_title: string | null
     quiz_id: number
@@ -289,6 +293,59 @@ export interface AssignmentLesson {
     completed: number
     pending: number                 // не сдали, но ещё могут
     questions: LessonQuestion[]     // от сложных к простым
+}
+
+// ── Отработка ошибок ──────────────────────────────────────────────────────────
+
+/** Откуда брать ошибки: задание или слабая тема класса. */
+export type RemedialSource =
+    | { assignment_id: number }
+    | { classroom_id: number; quiz_id: number; cluster_id: number }
+
+export interface RemedialPlan {
+    question_count: number
+    student_ids?: number[] | null       // не указано — все, у кого есть ошибки
+}
+
+export interface RemedialCreate extends RemedialPlan {
+    title: string | null
+    due_at: string | null
+    show_answers: ShowAnswers
+}
+
+export interface RemedialStudent {
+    user_id: number
+    name: string
+    mistakes_count: number
+    skip_reason: "not_submitted" | "no_mistakes" | null
+    questions: { question_id: number; text: string; reason: "mistake" | "similar" }[]
+}
+
+export interface RemedialPreview {
+    title: string
+    pending: number                     // ещё могут проходить исходное задание
+    students: RemedialStudent[]
+}
+
+export interface RemedialProgress {
+    source_assignment_id: number | null
+    done: number
+    assigned: number
+    source_avg_score: number | null
+    mistakes_total: number
+    mistakes_fixed: number
+    new_total: number
+    new_correct: number
+    rows: {
+        user_id: number
+        name: string
+        done: boolean
+        source_score: number | null
+        mistakes_total: number
+        mistakes_fixed: number
+        new_total: number
+        new_correct: number
+    }[]
 }
 
 // ── Classroom analytics ───────────────────────────────────────────────────────

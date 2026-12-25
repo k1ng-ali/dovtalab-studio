@@ -16,11 +16,14 @@ import LockIcon from "@iconify-vue/solar/lock-keyhole-linear"
 import UnlockIcon from "@iconify-vue/solar/lock-keyhole-unlocked-linear"
 import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
 import LessonIcon from "@iconify-vue/solar/presentation-graph-linear"
+import RemedialIcon from "@iconify-vue/solar/refresh-circle-linear"
 import ArrowRight from "@iconify-vue/solar/alt-arrow-right-linear"
 import { useRouter } from "vue-router"
 import * as api from "@/features/classroom/api"
 import MatrixHeatmap from "@/features/classroom/components/MatrixHeatmap.vue"
 import AttemptReviewModal from "@/features/classroom/components/AttemptReviewModal.vue"
+import RemedialModal from "@/features/classroom/components/RemedialModal.vue"
+import RemedialProgressCard from "@/features/classroom/components/RemedialProgress.vue"
 import AssignmentSettingsModal from "@/features/classroom/components/AssignmentSettingsModal.vue"
 import {
   apiError, dueLabel, formatDateTime, formatDuration, formatScore, fullName, gradientFor, initials,
@@ -28,7 +31,7 @@ import {
 } from "@/features/classroom/format"
 import { useMessage } from "@/shared/alerts/useMessage"
 import type {
-  AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview, StudentStatus,
+  Assignment, AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview, RemedialProgress, StudentStatus,
 } from "@/features/classroom/types"
 
 const props = defineProps<{ assignment_id: number }>()
@@ -38,6 +41,8 @@ const msg = useMessage()
 
 const results = ref<AssignmentResults | null>(null)
 const matrix = ref<AssignmentMatrix | null>(null)
+const progress = ref<RemedialProgress | null>(null)
+const showRemedial = ref(false)
 const isLoading = ref(true)
 const notFound = ref(false)
 const tab = ref<'students' | 'questions'>('students')
@@ -76,11 +81,23 @@ async function load() {
   try {
     const { data } = await api.assignmentResults(props.assignment_id)
     results.value = data
+    if (data.assignment.kind === 'remedial') loadProgress()
+    else progress.value = null
     if (tab.value === 'questions') await loadMatrix()
   } catch {
     notFound.value = true
   } finally {
     isLoading.value = false
+  }
+}
+
+async function loadProgress() {
+  const id = props.assignment_id
+  try {
+    const { data } = await api.remedialProgress(id)
+    if (id === props.assignment_id) progress.value = data
+  } catch (e) {
+    msg.error(apiError(e, "Не удалось загрузить итог отработки"))
   }
 }
 
@@ -90,7 +107,13 @@ async function loadMatrix() {
 }
 
 onMounted(load)
-watch(() => props.assignment_id, load)
+// Переход между отработкой и исходным заданием — та же страница, прошлые данные убираем
+watch(() => props.assignment_id, () => {
+  results.value = matrix.value = progress.value = null
+  tab.value = 'students'
+  filter.value = 'all'
+  load()
+})
 watch(tab, (t) => { if (t === 'questions' && !matrix.value) loadMatrix() })
 
 // ── Действия ─────────────────────────────────────────────────────────────────
@@ -116,6 +139,12 @@ async function remind() {
   } catch (e) {
     msg.error(apiError(e))
   }
+}
+
+function onRemedialCreated(created: Assignment) {
+  showRemedial.value = false
+  msg.success(`Отработка отправлена: ${created.assigned_count} уч.`)
+  router.push({ name: "assignment", params: { assignment_id: created.id } })
 }
 
 async function toggleStatus() {
@@ -189,7 +218,7 @@ function back() {
             <span class="chip" :class="`chip--${assignment.status}`">
               {{ assignment.status === 'active' ? 'активно' : 'закрыто' }}
             </span>
-            <span class="chip">{{ MODE_LABELS[assignment.mode] }}</span>
+            <span class="chip">{{ assignment.kind === 'remedial' ? 'Отработка' : MODE_LABELS[assignment.mode] }}</span>
             <span class="chip"><CalendarIcon />{{ assignment.due_at ? formatDateTime(assignment.due_at) : 'без срока' }}</span>
             <span v-if="assignment.status === 'active' && assignment.due_at" class="chip chip--not_started">
               {{ dueLabel(assignment.due_at) }}
@@ -200,16 +229,20 @@ function back() {
 
       <div class="info">
         <span><BookIcon />{{ assignment.quiz_title }}<template v-if="assignment.context_title"> · {{ assignment.context_title }}</template></span>
-        <span><ListIcon />{{ assignment.total_questions }} вопр.</span>
+        <span><ListIcon /><template v-if="assignment.kind === 'remedial'">до </template>{{ assignment.total_questions }} вопр.</span>
         <span v-if="assignment.time_limit_min"><TimerIcon />{{ assignment.time_limit_min }} мин</span>
         <span><RepeatIcon />{{ assignment.max_attempts ?? '∞' }} попыт.</span>
         <span><EyeIcon />{{ SHOW_ANSWERS_LABELS[assignment.show_answers] }}</span>
+        <router-link v-if="assignment.source_assignment_id" class="info__link"
+                     :to="{ name: 'assignment', params: { assignment_id: assignment.source_assignment_id } }">Исходное задание</router-link>
       </div>
       <p v-if="assignment.description" class="description">{{ assignment.description }}</p>
 
       <div class="toolbar">
         <button v-if="summary.completed || summary.in_progress" class="btn btn--primary btn--sm toolbar__lesson" type="button"
                 @click="router.push({ name: 'assignment-lesson', params: { assignment_id } })"><LessonIcon />Разобрать на уроке</button>
+        <button v-if="summary.completed" class="btn btn--ghost btn--sm" type="button"
+                @click="showRemedial = true"><RemedialIcon />Дать отработку</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="remind"><BellIcon />Напомнить</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="showSettings = true"><SettingsIcon />Настройки</button>
         <button class="btn btn--ghost btn--sm" type="button" @click="exportCsv"><DownloadIcon />CSV</button>
@@ -239,6 +272,8 @@ function back() {
           <span class="kpi__label">среднее время</span>
         </div>
       </div>
+
+      <RemedialProgressCard v-if="progress" :data="progress" />
 
       <!-- ── Распределение баллов ── -->
       <section v-if="summary.completed" class="card">
@@ -311,6 +346,7 @@ function back() {
     </template>
 
     <AttemptReviewModal :show="showReview" :review="review" :loading="isReviewLoading" @close="showReview = false" />
+    <RemedialModal :show="showRemedial" :source="{ assignment_id }" @close="showRemedial = false" @created="onRemedialCreated" />
     <AssignmentSettingsModal ref="settingsModal" :show="showSettings" :assignment="assignment"
                              @close="showSettings = false" @submit="save" />
   </div>
@@ -369,6 +405,8 @@ function back() {
   padding: 0 6px;
   font-size: 12px;
   color: $text-2;
+
+  &__link { font-weight: 600; color: var(--c-teal-600); }
 }
 
 .description { margin: 0; padding: 0 6px; font-size: 13px; color: $text-2; white-space: pre-line; }

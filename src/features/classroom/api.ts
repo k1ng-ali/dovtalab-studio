@@ -2,6 +2,7 @@ import { http } from "@/shared/api/http"
 import type {
     Assignment, AssignmentCreate, AssignmentLesson, AssignmentMatrix, AssignmentResults, AssignmentUpdate, AttemptReview,
     Classroom, ClassroomAnalytics, ClassroomCreate, ClassroomMember, ClassroomUpdate, QuizOption,
+    RemedialCreate, RemedialPlan, RemedialPreview, RemedialProgress, RemedialSource,
 } from "./types"
 
 // ── Классы ────────────────────────────────────────────────────────────────────
@@ -61,6 +62,22 @@ export const assignmentMatrix = (id: number) =>
 
 export const assignmentLesson = (id: number) =>
     http.get<AssignmentLesson>(`/studio/assignments/${id}/lesson`)
+
+// ── Отработка ошибок ─────────────────────────────────────────────────────────
+
+const remedialUrl = (source: RemedialSource) =>
+    "assignment_id" in source
+        ? `/studio/assignments/${source.assignment_id}/remedial`
+        : `/studio/classrooms/${source.classroom_id}/topics/${source.quiz_id}/${source.cluster_id}/remedial`
+
+export const previewRemedial = (source: RemedialSource, payload: RemedialPlan) =>
+    http.post<RemedialPreview>(`${remedialUrl(source)}/preview`, payload)
+
+export const createRemedial = (source: RemedialSource, payload: RemedialCreate) =>
+    http.post<Assignment>(remedialUrl(source), payload)
+
+export const remedialProgress = (id: number) =>
+    http.get<RemedialProgress>(`/studio/assignments/${id}/remedial/progress`)
 
 export const studentAttempt = (id: number, user_id: number, attempt_id?: number) =>
     http.get<AttemptReview>(`/studio/assignments/${id}/students/${user_id}`, { params: { attempt_id } })

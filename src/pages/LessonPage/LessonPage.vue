@@ -9,12 +9,15 @@ import NextIcon from "@iconify-vue/solar/alt-arrow-right-linear"
 import WarningIcon from "@iconify-vue/solar/danger-triangle-linear"
 import * as api from "@/features/classroom/api"
 import LessonQuestion from "@/features/classroom/components/LessonQuestion.vue"
+import RemedialModal from "@/features/classroom/components/RemedialModal.vue"
 import { apiError } from "@/features/classroom/format"
-import type { AssignmentLesson } from "@/features/classroom/types"
+import { useMessage } from "@/shared/alerts/useMessage"
+import type { Assignment, AssignmentLesson } from "@/features/classroom/types"
 
 const props = defineProps<{ assignment_id: number }>()
 
 const router = useRouter()
+const msg = useMessage()
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const lesson = ref<AssignmentLesson | null>(null)
@@ -23,6 +26,7 @@ const started = ref(false)
 const index = ref(0)
 const revealedIds = ref(new Set<number>())
 const main = ref<HTMLElement | null>(null)
+const showRemedial = ref(false)
 
 const questions = computed(() => lesson.value?.questions ?? [])
 const question = computed(() => questions.value[index.value] ?? null)
@@ -64,6 +68,11 @@ function close() {
   router.replace({ name: "assignment", params: { assignment_id: props.assignment_id } })
 }
 
+function onRemedialCreated(created: Assignment) {
+  showRemedial.value = false
+  msg.success(`Отработка отправлена: ${created.assigned_count} уч.`)
+}
+
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   else document.documentElement.requestFullscreen?.().catch(() => {})
@@ -76,6 +85,10 @@ function dropFocus(e: MouseEvent) {
 
 function onKey(e: KeyboardEvent) {
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (showRemedial.value) {
+    if (e.key === "Escape") showRemedial.value = false
+    return
+  }
   if (e.key === "Escape") return close()
   if (!started.value || !question.value) return
   const onControl = (e.target as HTMLElement).closest?.("button, summary")
@@ -137,8 +150,12 @@ function onKey(e: KeyboardEvent) {
       <button type="button" class="ui-btn ui-btn--primary" @click="toggleAnswer">
         {{ revealed ? "Скрыть ответ" : "Показать ответ" }}
       </button>
-      <button type="button" class="ui-btn ui-btn--ghost" :disabled="isLast" @click="go(1)">Дальше<NextIcon /></button>
+      <button v-if="isLast && lesson?.completed" type="button" class="ui-btn ui-btn--ghost" @click="showRemedial = true">Дать отработку</button>
+      <button v-else type="button" class="ui-btn ui-btn--ghost" :disabled="isLast" @click="go(1)">Дальше<NextIcon /></button>
     </footer>
+
+    <RemedialModal :show="showRemedial" :source="{ assignment_id }" hide-names
+                   @close="showRemedial = false" @created="onRemedialCreated" />
   </div>
 </template>
 

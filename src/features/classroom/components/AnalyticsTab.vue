@@ -3,7 +3,7 @@ import { computed } from "vue"
 import ChartIcon from "@iconify-vue/solar/pie-chart-2-linear"
 import WarnIcon from "@iconify-vue/solar/danger-triangle-linear"
 import { formatDate, formatScore, gradientFor, initials, RISK_LABELS } from "../format"
-import type { ClassroomAnalytics, StudentAnalyticsRow } from "../types"
+import type { ClassroomAnalytics, StudentAnalyticsRow, WeakTopic } from "../types"
 
 const props = defineProps<{
   data: ClassroomAnalytics | null
@@ -12,6 +12,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'open-assignment', id: number): void
+  (e: 'remedial', topic: WeakTopic): void
 }>()
 
 const atRisk = computed(() => props.data?.students.filter(s => s.at_risk) ?? [])
@@ -118,7 +119,10 @@ function trendIcon(trend: number | null) {
             <span class="hbar__value">{{ Math.round(t.accuracy * 100) }}%</span>
           </div>
           <div class="hbar__track"><div class="hbar__fill" :style="{ width: t.accuracy * 100 + '%' }" /></div>
-          <span class="hbar__sub">{{ t.quiz_title }} · {{ t.answers }} ответов</span>
+          <div class="hbar__foot">
+            <span class="hbar__sub">{{ t.quiz_title }} · {{ t.answers }} ответов</span>
+            <button v-if="t.accuracy < 1" type="button" class="hbar__action" @click="emit('remedial', t)">Дать отработку</button>
+          </div>
         </div>
       </section>
 
@@ -308,6 +312,20 @@ function trendIcon(trend: number | null) {
   &__track { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.06); overflow: hidden; }
   &__fill { height: 100%; border-radius: 3px; background: var(--c-teal-600); }
   &__sub { font-size: 11px; color: $muted; }
+  &__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  &__action {
+    min-height: 32px;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-teal-600);
+    white-space: nowrap;
+    cursor: pointer;
+  }
 }
 
 // ── Таблица ──────────────────────────────────────────────────────────────────

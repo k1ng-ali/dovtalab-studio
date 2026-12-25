@@ -7,6 +7,7 @@ import AssignmentsTab from "@/features/classroom/components/AssignmentsTab.vue"
 import StudentsTab from "@/features/classroom/components/StudentsTab.vue"
 import AnalyticsTab from "@/features/classroom/components/AnalyticsTab.vue"
 import AssignModal from "@/features/classroom/components/AssignModal.vue"
+import RemedialModal from "@/features/classroom/components/RemedialModal.vue"
 import InviteModal from "@/features/classroom/components/InviteModal.vue"
 import ClassroomFormModal from "@/features/classroom/components/ClassroomFormModal.vue"
 import { apiError, fullName, initials } from "@/features/classroom/format"
@@ -21,7 +22,7 @@ import EditIcon from "@iconify-vue/solar/pen-new-square-linear"
 import ArchiveIcon from "@iconify-vue/solar/archive-linear"
 import TrashIcon from "@iconify-vue/solar/trash-bin-minimalistic-linear"
 import { useMessage } from "@/shared/alerts/useMessage"
-import type { AssignmentCreate, ClassroomCreate, ClassroomMember } from "@/features/classroom/types"
+import type { Assignment, AssignmentCreate, ClassroomCreate, ClassroomMember, RemedialSource, WeakTopic } from "@/features/classroom/types"
 
 const props = defineProps<{ classroom_id: number }>()
 
@@ -41,6 +42,8 @@ const showInvite = ref(false)
 const showAssign = ref(false)
 const showEdit = ref(false)
 const showMenu = ref(false)
+const showRemedial = ref(false)
+const remedialSource = ref<RemedialSource | null>(null)
 const presetStudents = ref<number[]>([])
 const assignModal = ref<InstanceType<typeof AssignModal> | null>(null)
 const notFound = ref(false)
@@ -135,6 +138,17 @@ async function removeClassroom() {
   await router.replace({ name: "classrooms" })
 }
 
+function openRemedial(topic: WeakTopic) {
+  remedialSource.value = { classroom_id: props.classroom_id, quiz_id: topic.quiz_id, cluster_id: topic.cluster_id }
+  showRemedial.value = true
+}
+
+function onRemedialCreated(created: Assignment) {
+  showRemedial.value = false
+  msg.success(`Отработка отправлена: ${created.assigned_count} уч.`)
+  openAssignment(created.id)
+}
+
 function openAssignment(id: number) {
   router.push({ name: "assignment", params: { assignment_id: id } })
 }
@@ -202,7 +216,7 @@ function openAssignment(id: number) {
                      @invite="showInvite = true" @assign="openAssign" @remove="removeStudent" />
         <!-- 3. Аналитика -->
         <AnalyticsTab v-else key="an" :data="analytics" :loading="isAnalyticsLoading"
-                      @open-assignment="openAssignment" />
+                      @open-assignment="openAssignment" @remedial="openRemedial" />
       </Transition>
     </template>
 
@@ -210,6 +224,8 @@ function openAssignment(id: number) {
                  @regenerate="regenerate" @toggle-join="toggleJoin" />
     <AssignModal ref="assignModal" :show="showAssign" :members="members" :submitting="isSubmitting"
                  :preset-student-ids="presetStudents" @close="showAssign = false" @submit="assign" />
+    <RemedialModal v-if="remedialSource" :show="showRemedial" :source="remedialSource"
+                   @close="showRemedial = false" @created="onRemedialCreated" />
     <ClassroomFormModal :show="showEdit" :classroom="current" @close="showEdit = false" @submit="saveClassroom" />
   </div>
 </template>
